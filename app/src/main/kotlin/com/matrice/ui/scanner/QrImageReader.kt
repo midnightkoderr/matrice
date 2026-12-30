@@ -8,10 +8,10 @@ import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Finds a QR code in a picture on the device. */
+/** Finds a code in a picture on the device. */
 class QrImageReader(private val resolver: ContentResolver) {
     /** Returns `null` if the image can't be opened or holds no readable code. */
-    suspend fun read(uri: String): String? = withContext(Dispatchers.Default) {
+    suspend fun read(uri: String): ScannedCode? = withContext(Dispatchers.Default) {
         try {
             val source = ImageDecoder.createSource(resolver, uri.toUri())
             val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
@@ -19,7 +19,7 @@ class QrImageReader(private val resolver: ContentResolver) {
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.setTargetSampleSize(max(1, max(info.size.width, info.size.height) / MAX_SIDE))
             }
-            qrReader().read(bitmap).firstText()
+            codeReader().read(bitmap).firstCode()
         } catch (_: IOException) {
             null
         } catch (_: SecurityException) {

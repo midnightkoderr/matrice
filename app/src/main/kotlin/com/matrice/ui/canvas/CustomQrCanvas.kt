@@ -7,11 +7,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -25,36 +27,51 @@ import com.matrice.core.qr.PathSink
 import com.matrice.core.qr.QrMatrix
 import com.matrice.core.qr.QrRect
 import com.matrice.core.qr.QrRenderer
+import com.matrice.domain.model.Gradient
 import com.matrice.domain.model.QrStyleConfig
 import kotlin.math.roundToInt
 
 /** A styled code converted to Compose paths. Build it once and draw it at any size. */
 class QrPicture(matrix: QrMatrix, style: QrStyleConfig) {
     private val drawing = QrRenderer.render(matrix, style)
+    private val gradient: Brush? = drawing.gradient?.let {
+        val colors = listOf(Color(it.from), Color(it.to))
+        if (it.type == Gradient.RADIAL) {
+            Brush.radialGradient(colors, center = Offset(it.centerX, it.centerY), radius = it.radius)
+        } else {
+            Brush.linearGradient(colors, start = Offset(it.left, it.top), end = Offset(it.right, it.bottom))
+        }
+    }
     private val paths = drawing.layers.map { layer ->
         val path = Path().apply { fillType = if (layer.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero }
         layer.draw(ComposePathSink(path))
-        path to Color(layer.color)
+        val brush = gradient?.takeIf { layer.gradient } ?: SolidColor(Color(layer.color))
+        path to brush
     }
 
-    /** Width and height in modules. */
-    val size: Float get() = drawing.size
+    /** In modules. */
+    val width: Float get() = drawing.width
+    val height: Float get() = drawing.height
 
-    /** Fills the smaller side of the draw area, starting at the top left. A [region] in modules draws only that part. */
+    /**
+     * Fills as much of the draw area as the shape allows, starting at the top left.
+     * A square [region] in modules draws only that part.
+     */
     fun draw(
         scope: DrawScope,
         logo: ImageBitmap? = null,
-        region: QrRect = QrRect(0f, 0f, drawing.size),
+        region: QrRect? = null,
     ) = with(scope) {
-        val side = scope.size.minDimension
-        val factor = side / region.size
+        val regionWidth = region?.size ?: drawing.width
+        val regionHeight = region?.size ?: drawing.height
+        val factor = minOf(scope.size.width / regionWidth, scope.size.height / regionHeight)
         withTransform({
-            clipRect(0f, 0f, side, side)
-            translate(-region.left * factor, -region.top * factor)
+            clipRect(0f, 0f, regionWidth * factor, regionHeight * factor)
+            translate(-(region?.left ?: 0f) * factor, -(region?.top ?: 0f) * factor)
         }) {
             scale(factor, pivot = Offset.Zero) {
-                drawRect(Color(drawing.background), size = Size(drawing.size, drawing.size))
-                paths.forEach { (path, color) -> drawPath(path, color) }
+                drawRect(Color(drawing.background), size = Size(drawing.width, drawing.height))
+                paths.forEach { (path, brush) -> drawPath(path, brush) }
             }
             val area = drawing.logo
             if (area != null && logo != null) {
@@ -94,7 +111,7 @@ fun CustomQrCanvas(
     val picture = remember(matrix, style) { QrPicture(matrix, style) }
     Canvas(
         modifier
-            .aspectRatio(1f)
+            .aspectRatio(picture.width / picture.height)
             .semantics {
                 role = Role.Image
                 this.contentDescription = contentDescription

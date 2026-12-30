@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.matrice.domain.model.HistorySource
 import com.matrice.domain.model.QrHistoryItem
 import com.matrice.domain.model.QrPayload
+import com.matrice.domain.model.Symbology
 import com.matrice.domain.parser.QrPayloadCodec
 import com.matrice.domain.repository.QrRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class ScanResult(val raw: String, val payload: QrPayload)
+data class ScanResult(val raw: String, val payload: QrPayload, val symbology: Symbology = Symbology.QR)
 
 data class ScannerUiState(
     val result: ScanResult? = null,
@@ -27,40 +28,40 @@ data class ScannerUiState(
 
 /** Call all functions on the main thread. */
 class ScannerViewModel(
-    private val readImage: suspend (uri: String) -> String?,
+    private val readImage: suspend (uri: String) -> ScannedCode?,
     private val repository: QrRepository,
     private val now: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : ViewModel() {
     private val _state = MutableStateFlow(ScannerUiState())
     val state: StateFlow<ScannerUiState> = _state.asStateFlow()
 
-    private var dismissed: String? = null
+    private var dismissed: ScannedCode? = null
     private var dismissedSeenAt = 0L
 
-    fun onCodeSeen(raw: String) {
+    fun onCodeSeen(code: ScannedCode) {
         val current = _state.value
         if (current.result != null || current.readingImage) return
         // A closed result must not reopen while the camera still points at the same code
-        if (raw == dismissed) {
+        if (code == dismissed) {
             val seenAt = now()
             val stillInView = seenAt - dismissedSeenAt < REPEAT_PAUSE_MS
             dismissedSeenAt = seenAt
             if (stillInView) return
         }
-        show(raw)
+        show(code)
     }
 
     fun onImagePicked(uri: String) {
         _state.update { it.copy(readingImage = true, imageFailed = false) }
         viewModelScope.launch {
-            val raw = readImage(uri)
-            _state.update { it.copy(readingImage = false, imageFailed = raw == null) }
-            if (raw != null) show(raw)
+            val code = readImage(uri)
+            _state.update { it.copy(readingImage = false, imageFailed = code == null) }
+            if (code != null) show(code)
         }
     }
 
     fun onResultDismissed() {
-        dismissed = _state.value.result?.raw
+        dismissed = _state.value.result?.let { ScannedCode(it.raw, it.symbology) }
         dismissedSeenAt = now()
         _state.update { it.copy(result = null) }
     }
@@ -71,10 +72,14 @@ class ScannerViewModel(
 
     fun onTorchToggled() = _state.update { it.copy(torchOn = !it.torchOn) }
 
-    private fun show(raw: String) {
-        _state.update { it.copy(result = ScanResult(raw, QrPayloadCodec.decode(raw)), feedbackDue = true) }
+    private fun show(code: ScannedCode) {
+        val (raw, symbology) = code
+        val result = ScanResult(raw, QrPayloadCodec.decodeCode(raw, symbology), symbology)
+        _state.update { it.copy(result = result, feedbackDue = true) }
         viewModelScope.launch {
-            repository.addToHistory(QrHistoryItem(raw, HistorySource.SCANNED, System.currentTimeMillis()))
+            repository.addToHistory(
+                QrHistoryItem(raw, HistorySource.SCANNED, System.currentTimeMillis(), symbology = symbology),
+            )
         }
     }
 

@@ -18,7 +18,13 @@ data class QrStyleConfig(
     val errorCorrection: ErrorCorrection = ErrorCorrection.M,
     /** Side of the center logo as a part of the code's side, up to [MAX_LOGO_SCALE]. 0 means no logo. */
     val logoScale: Float = 0f,
+    val gradient: Gradient = Gradient.NONE,
+    /** The color that the code blends into from [foreground]. */
+    val gradientColor: Int? = null,
 ) {
+    /** `null` if the code has a single color. */
+    val activeGradientColor: Int? get() = gradientColor.takeIf { gradient != Gradient.NONE }
+
     val resolvedEyeColor: Int get() = eyeColor ?: foreground
     val resolvedPupilColor: Int get() = pupilColor ?: resolvedEyeColor
 
@@ -30,6 +36,9 @@ data class QrStyleConfig(
         const val MAX_LOGO_SCALE = 0.25f
     }
 }
+
+/** [LINEAR] runs from the top left to the bottom right, [RADIAL] from the center outwards. */
+enum class Gradient { NONE, LINEAR, RADIAL }
 
 enum class ErrorCorrection { L, M, Q, H }
 

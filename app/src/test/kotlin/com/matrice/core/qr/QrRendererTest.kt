@@ -1,17 +1,20 @@
 package com.matrice.core.qr
 
+import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
+import com.google.zxing.MultiFormatReader
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.qrcode.QRCodeReader
 import com.matrice.domain.model.ErrorCorrection
 import com.matrice.domain.model.EyeStyle
 import com.matrice.domain.model.FrameStyle
+import com.matrice.domain.model.Gradient
 import com.matrice.domain.model.PixelStyle
 import com.matrice.domain.model.PupilStyle
 import com.matrice.domain.model.QrStyleConfig
+import com.matrice.domain.model.Symbology
 import com.matrice.ui.editor.builtInTemplates
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -35,6 +38,52 @@ class QrRendererTest {
     }
 
     @Test
+    fun `gradients can be scanned`() {
+        val styles = listOf(Gradient.LINEAR, Gradient.RADIAL).map {
+            QrStyleConfig(foreground = 0xFF0D1B4C.toInt(), gradient = it, gradientColor = 0xFF9B0F2E.toInt())
+        }
+        styles.forEach { assertEquals(it.toString(), content, scan(content, it)) }
+    }
+
+    @Test
+    fun `every barcode format can be scanned`() {
+        val samples = mapOf(
+            Symbology.DATA_MATRIX to (content to BarcodeFormat.DATA_MATRIX),
+            Symbology.AZTEC to (content to BarcodeFormat.AZTEC),
+            Symbology.EAN_13 to ("5901234123457" to BarcodeFormat.EAN_13),
+            Symbology.EAN_8 to ("96385074" to BarcodeFormat.EAN_8),
+            Symbology.UPC_A to ("036000291452" to BarcodeFormat.UPC_A),
+            Symbology.UPC_E to ("04252614" to BarcodeFormat.UPC_E),
+            Symbology.CODE_128 to ("Matrice-1.2 ~{}" to BarcodeFormat.CODE_128),
+        )
+        assertEquals(Symbology.entries.size - 1, samples.size)
+        val style = QrStyleConfig(gradient = Gradient.LINEAR, gradientColor = 0xFF0D1B4C.toInt())
+        samples.forEach { (symbology, sample) ->
+            val (text, format) = sample
+            val matrix = checkNotNull(QrMatrixGenerator.generate(text, symbology = symbology))
+            assertEquals(symbology.name, text, decode(matrix, style, format))
+        }
+    }
+
+    @Test
+    fun `text outside ASCII is kept in square barcodes`() {
+        val text = "Grüße, привет, 你好"
+        val formats = mapOf(Symbology.DATA_MATRIX to BarcodeFormat.DATA_MATRIX, Symbology.AZTEC to BarcodeFormat.AZTEC)
+        formats.forEach { (symbology, format) ->
+            val matrix = checkNotNull(QrMatrixGenerator.generate(text, symbology = symbology))
+            assertEquals(symbology.name, text, decode(matrix, QrStyleConfig(), format))
+        }
+    }
+
+    @Test
+    fun `SVG holds the gradient`() {
+        val matrix = checkNotNull(QrMatrixGenerator.generate(content))
+        val style = QrStyleConfig(gradient = Gradient.RADIAL, gradientColor = 0xFF123456.toInt())
+        val svg = QrSvgExporter.export(matrix, style)
+        listOf("<radialGradient", "#123456", "url(#code)").forEach { assertTrue(it, it in svg) }
+    }
+
+    @Test
     fun `text outside ASCII is kept`() {
         val text = "Grüße, привет, 你好 🎉"
         assertEquals(text, scan(text, QrStyleConfig()))
@@ -52,8 +101,8 @@ class QrRendererTest {
         assertNull(QrRenderer.render(matrix, QrStyleConfig()).logo)
         val drawing = QrRenderer.render(matrix, QrStyleConfig(logoScale = 0.2f))
         val logo = checkNotNull(drawing.logo)
-        assertEquals(drawing.size / 2, logo.left + logo.size / 2, 0.001f)
-        assertEquals(drawing.size / 2, logo.top + logo.size / 2, 0.001f)
+        assertEquals(drawing.width / 2, logo.left + logo.size / 2, 0.001f)
+        assertEquals(drawing.height / 2, logo.top + logo.size / 2, 0.001f)
     }
 
     @Test
@@ -69,16 +118,23 @@ class QrRendererTest {
     private fun scan(text: String, style: QrStyleConfig): String? {
         val matrix = QrMatrixGenerator.generate(text, style.effectiveErrorCorrection)
         assertNotNull(matrix)
-        val drawing = QrRenderer.render(matrix!!, style)
-        val side = (drawing.size * SCALE).toInt()
-        val pixels = IntArray(side * side) { drawing.background }
+        return decode(matrix!!, style, BarcodeFormat.QR_CODE)
+    }
+
+    private fun decode(matrix: QrMatrix, style: QrStyleConfig, format: BarcodeFormat): String? {
+        val drawing = QrRenderer.render(matrix, style)
+        val width = (drawing.width * SCALE).toInt()
+        val height = (drawing.height * SCALE).toInt()
+        val pixels = IntArray(width * height) { drawing.background }
         drawing.layers.forEach { layer ->
             val sink = FlatteningSink().also { layer.draw(it) }
-            sink.fill(pixels, side, layer.color, layer.evenOdd)
+            val gradient = drawing.gradient.takeIf { layer.gradient }
+            sink.fill(pixels, width, height, layer.evenOdd) { x, y -> gradient?.colorAt(x, y) ?: layer.color }
         }
-        val image = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(side, side, pixels)))
+        val image = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(width, height, pixels)))
+        val hints = mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.POSSIBLE_FORMATS to listOf(format))
         return try {
-            QRCodeReader().decode(image, mapOf(DecodeHintType.TRY_HARDER to true)).text
+            MultiFormatReader().decode(image, hints).text
         } catch (_: ReaderException) {
             null
         }
@@ -122,19 +178,21 @@ class QrRendererTest {
 
         override fun close() = lineTo(startX, startY)
 
-        fun fill(pixels: IntArray, side: Int, color: Int, evenOdd: Boolean) {
-            for (row in 0 until side) {
+        fun fill(pixels: IntArray, width: Int, height: Int, evenOdd: Boolean, color: (Float, Float) -> Int) {
+            for (row in 0 until height) {
                 val at = (row + 0.5f) / SCALE
                 val crossings = edges.filter { (it.y1 <= at) != (it.y2 <= at) }
                     .map { (it.x1 + (at - it.y1) / (it.y2 - it.y1) * (it.x2 - it.x1)) to if (it.y2 > it.y1) 1 else -1 }
                     .sortedBy { it.first }
                 var winding = 0
                 var next = 0
-                for (col in 0 until side) {
+                for (col in 0 until width) {
                     while (next < crossings.size && crossings[next].first <= (col + 0.5f) / SCALE) {
                         winding += crossings[next++].second
                     }
-                    if (if (evenOdd) winding % 2 != 0 else winding != 0) pixels[row * side + col] = color
+                    if (if (evenOdd) winding % 2 != 0 else winding != 0) {
+                        pixels[row * width + col] = color((col + 0.5f) / SCALE, at)
+                    }
                 }
             }
         }

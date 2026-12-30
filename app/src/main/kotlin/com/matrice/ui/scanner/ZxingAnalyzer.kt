@@ -2,11 +2,24 @@ package com.matrice.ui.scanner
 
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
+import com.matrice.domain.model.Symbology
 import zxingcpp.BarcodeReader
 
-internal fun qrReader() = BarcodeReader(
+/** A code as it was read, with its text in the form that the editor and the history use. */
+data class ScannedCode(val text: String, val symbology: Symbology = Symbology.QR)
+
+internal fun codeReader() = BarcodeReader(
     BarcodeReader.Options(
-        formats = setOf(BarcodeReader.Format.QR_CODE),
+        formats = setOf(
+            BarcodeReader.Format.QR_CODE,
+            BarcodeReader.Format.DATA_MATRIX,
+            BarcodeReader.Format.AZTEC,
+            BarcodeReader.Format.EAN_13,
+            BarcodeReader.Format.EAN_8,
+            BarcodeReader.Format.UPC_A,
+            BarcodeReader.Format.UPC_E,
+            BarcodeReader.Format.CODE_128,
+        ),
         tryHarder = true,
         tryRotate = true,
         tryInvert = true,
@@ -16,16 +29,35 @@ internal fun qrReader() = BarcodeReader(
     ),
 )
 
-internal fun List<BarcodeReader.Result>.firstText(): String? = firstNotNullOfOrNull { result ->
-    result.text?.takeIf { it.isNotEmpty() }
+internal fun List<BarcodeReader.Result>.firstCode(): ScannedCode? = firstNotNullOfOrNull { it.toCode() }
+
+private fun BarcodeReader.Result.toCode(): ScannedCode? {
+    val text = text?.takeIf { it.isNotEmpty() } ?: return null
+    return when (format) {
+        BarcodeReader.Format.DATA_MATRIX -> ScannedCode(text, Symbology.DATA_MATRIX)
+        BarcodeReader.Format.AZTEC -> ScannedCode(text, Symbology.AZTEC)
+        BarcodeReader.Format.EAN_8 -> ScannedCode(text, Symbology.EAN_8)
+        BarcodeReader.Format.CODE_128 -> ScannedCode(text, Symbology.CODE_128)
+        // The reader reports UPC-A as the EAN-13 that starts with 0, which it is the same as
+        BarcodeReader.Format.EAN_13, BarcodeReader.Format.UPC_A ->
+            if (text.length == 13 && text.startsWith('0')) {
+                ScannedCode(text.drop(1), Symbology.UPC_A)
+            } else {
+                ScannedCode(text, if (text.length == 12) Symbology.UPC_A else Symbology.EAN_13)
+            }
+        // The text is the long UPC-A form, and the short one comes separately
+        BarcodeReader.Format.UPC_E -> (extra["UPCE"] as? String)?.let { ScannedCode(it, Symbology.UPC_E) }
+            ?: ScannedCode(text.takeLast(12), Symbology.UPC_A)
+        else -> ScannedCode(text)
+    }
 }
 
-/** Reports the text of each camera frame that shows a QR code, on the analysis thread. */
-class ZxingAnalyzer(private val onResult: (String) -> Unit) : ImageAnalysis.Analyzer {
-    private val reader = qrReader()
+/** Reports the code of each camera frame that shows one, on the analysis thread. */
+class ZxingAnalyzer(private val onResult: (ScannedCode) -> Unit) : ImageAnalysis.Analyzer {
+    private val reader = codeReader()
 
     override fun analyze(image: ImageProxy) {
-        val text = image.use { reader.read(it).firstText() }
-        if (text != null) onResult(text)
+        val code = image.use { reader.read(it).firstCode() }
+        if (code != null) onResult(code)
     }
 }

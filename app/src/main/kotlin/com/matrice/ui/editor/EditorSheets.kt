@@ -56,15 +56,18 @@ import com.matrice.core.qr.QrMatrixGenerator
 import com.matrice.core.qr.QrRect
 import com.matrice.domain.model.EyeStyle
 import com.matrice.domain.model.FrameStyle
+import com.matrice.domain.model.Gradient
 import com.matrice.domain.model.PixelStyle
 import com.matrice.domain.model.PupilStyle
 import com.matrice.domain.model.QrStyleConfig
+import com.matrice.domain.model.Symbology
 import com.matrice.ui.canvas.QrPicture
 import com.matrice.ui.icons.MatriceIcons
 
 /** The editor rows, in order. Each one opens the sheet of the same name. */
 enum class EditorSheet(@StringRes val title: Int) {
     DATA(R.string.editor_data),
+    FORMAT(R.string.editor_format),
     TYPE(R.string.editor_type),
     TEMPLATES(R.string.editor_templates),
     COLOR(R.string.editor_color),
@@ -75,9 +78,17 @@ enum class EditorSheet(@StringRes val title: Int) {
     LOGO(R.string.editor_logo),
 }
 
+/** Linear barcodes hold plain text, and only QR codes have shapes, frames, logos and templates. */
+internal fun EditorSheet.isAvailable(symbology: Symbology): Boolean = when (this) {
+    EditorSheet.DATA, EditorSheet.FORMAT, EditorSheet.COLOR -> true
+    EditorSheet.TYPE -> !symbology.linear
+    else -> symbology == Symbology.QR
+}
+
 internal val EditorSheet.icon: ImageVector
     get() = when (this) {
         EditorSheet.DATA -> MatriceIcons.Data
+        EditorSheet.FORMAT -> MatriceIcons.Barcode
         EditorSheet.TYPE -> MatriceIcons.Create
         EditorSheet.TEMPLATES -> MatriceIcons.Template
         EditorSheet.COLOR -> MatriceIcons.Color
@@ -113,6 +124,20 @@ internal fun EditorSheetHost(
             val style = state.style
             when (sheet) {
                 EditorSheet.DATA -> DataForm(state.form, viewModel::onFormChange)
+                EditorSheet.FORMAT -> TileGrid {
+                    items(Symbology.entries) { symbology ->
+                        Tile(
+                            label = stringResource(symbology.label),
+                            selected = symbology == state.form.symbology,
+                            onClick = {
+                                viewModel.onFormChange { it.copy(symbology = symbology) }
+                                onOpen(EditorSheet.DATA)
+                            },
+                        ) {
+                            Icon(symbology.icon, contentDescription = null, modifier = Modifier.size(28.dp))
+                        }
+                    }
+                }
                 EditorSheet.TYPE -> TileGrid {
                     items(QrType.entries) { type ->
                         Tile(
@@ -128,7 +153,7 @@ internal fun EditorSheetHost(
                     }
                 }
                 EditorSheet.TEMPLATES -> TemplateSheet(state, viewModel)
-                EditorSheet.COLOR -> ColorSheet(style, viewModel::onStyleChange)
+                EditorSheet.COLOR -> ColorSheet(style, state.form.symbology == Symbology.QR, viewModel::onStyleChange)
                 EditorSheet.PIXEL -> TileGrid {
                     items(PixelStyle.entries) { pixel ->
                         StyleTile(pixel.label, style.copy(pixel = pixel), pixelRegion, pixel == style.pixel) {
@@ -247,6 +272,7 @@ private fun StyleTile(
         pupilColor = null,
         frame = if (region == null) style.frame else FrameStyle.NONE,
         logoScale = 0f,
+        gradient = Gradient.NONE,
     )
     val picture = remember(sample) { QrPicture(sampleMatrix, sample) }
     Tile(stringResource(label), selected, onClick) {

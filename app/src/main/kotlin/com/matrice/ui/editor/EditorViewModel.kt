@@ -11,6 +11,7 @@ import com.matrice.domain.model.HistorySource
 import com.matrice.domain.model.QrHistoryItem
 import com.matrice.domain.model.QrStyleConfig
 import com.matrice.domain.model.StyleTemplate
+import com.matrice.domain.model.Symbology
 import com.matrice.domain.parser.QrPayloadCodec
 import com.matrice.domain.repository.QrRepository
 import java.time.LocalDateTime
@@ -48,7 +49,11 @@ data class EditorUiState(
     val templates: List<StyleTemplate> = emptyList(),
 ) {
     val tooLong: Boolean get() = content != null && matrix == null
-    val contrast: QrContrast get() = QrContrastValidator.validate(style)
+    val contrast: QrContrast
+        get() = QrContrastValidator.validate(
+            // Only QR codes have eyes
+            if (form.symbology == Symbology.QR) style else style.copy(eyeColor = null, pupilColor = null),
+        )
     /** The look without the logo, which templates and the history leave out. */
     val plainStyle: QrStyleConfig get() = style.copy(logoScale = 0f)
     val design: QrDesign? get() = matrix?.let { QrDesign(it, style, logo) }
@@ -106,7 +111,7 @@ class EditorViewModel(
 
     /** Continues with a code from the history. Scanned codes get the current look. */
     fun onHistoryItemOpened(item: QrHistoryItem) = updateCode {
-        val new = it.copy(form = it.form.withPayload(QrPayloadCodec.decode(item.content)))
+        val new = it.copy(form = it.form.withCode(item.content, item.symbology))
         if (item.style == null) new else new.copy(style = item.style, logo = null)
     }
 
@@ -140,7 +145,13 @@ class EditorViewModel(
             _state.update { it.copy(exporting = false, exportedContent = if (done) content else it.exportedContent) }
             if (done) {
                 repository.addToHistory(
-                    QrHistoryItem(content, HistorySource.CREATED, System.currentTimeMillis(), current.plainStyle),
+                    QrHistoryItem(
+                        content,
+                        HistorySource.CREATED,
+                        System.currentTimeMillis(),
+                        current.plainStyle,
+                        symbology = design.matrix.symbology,
+                    ),
                 )
             }
         }
@@ -151,10 +162,11 @@ class EditorViewModel(
         val new = change(old)
         val content = new.form.toPayload()?.let(QrPayloadCodec::encode)
         val correction = new.style.effectiveErrorCorrection
-        if (content == old.content && correction == old.style.effectiveErrorCorrection) {
+        val symbology = new.form.symbology
+        if (content == old.content && symbology == old.form.symbology && correction == old.style.effectiveErrorCorrection) {
             new
         } else {
-            new.copy(content = content, matrix = content?.let { QrMatrixGenerator.generate(it, correction) })
+            new.copy(content = content, matrix = content?.let { QrMatrixGenerator.generate(it, correction, symbology) })
         }
     }
 

@@ -1,6 +1,6 @@
 # 🔳 Matrice
 
-**Offline, privacy-first custom QR code designer & scanner for Android.** 🛡️
+**Offline, privacy-first custom QR code & barcode designer & scanner for Android.** 🛡️
 
 *Matrice* (French for *"Matrix"*) is a pure FOSS QR toolkit built with Kotlin, Jetpack Compose, and Material 3. Designed with strict privacy in mind, it declares **zero internet permissions**—so every Wi-Fi credential, vCard, link, and scanned code stays 100% on your device. 🔒
 
@@ -8,17 +8,20 @@
 
 ### Generate & Customize QR Codes
 - **10 QR types:** URL, Text, Wi-Fi, Email, Phone, SMS, Contact, Location, Event, OTP Auth
-- **24 pixel styles:** Sharp, Soft, Round, Dots, Liquid, Glued, Smooth, Blob, Diamond, Cross, Star, Tri, Hex, Plus, Heart, Spark, Chevron, Wave, Pinch, V-Line, H-Line, and more
+- **21 pixel styles:** Sharp, Soft, Round, Dots, Liquid, Glued, Smooth, Blob, Diamond, Cross, Star, Tri, Hex, Plus, Heart, Spark, Chevron, Wave, Pinch, V-Line, H-Line
 - **8 eye styles:** Sharp, Soft, Round, Pill, Dot, Shield, Hex, Oct
 - **18 pupil styles:** Dot, Square, Diamond, Cross, Hex, Oct, Shield, Star, Heart, Blob, Dome, Oval, Penta, Scallop, Cloud, Drop, Grid, None
 - **7 frame styles:** None, Thin, Round, Thick, Dash, Dot, Double
 - **28 color presets** + custom foreground, background, eye, and pupil colors
+- **Linear and radial gradients** for the code color
+- **Barcodes:** Data Matrix, Aztec, EAN-13, EAN-8, UPC-A, UPC-E and Code 128, with custom colors and gradients
 - **Center logo support** with adjustable scale
 - **Live preview** of your design as you customize
 
 ### Scan & Decode
-- **Instant QR scanning** with the camera
+- **Instant QR and barcode scanning** with the camera
 - **Gallery image scanning** to decode codes from stored photos
+- **Barcode formats:** QR, Data Matrix, Aztec, EAN-13, EAN-8, UPC-A, UPC-E, Code 128
 - **Multiple format support** for all 10 QR types
 - **Result actions:** copy to clipboard, open links, save Wi-Fi credentials, and more
 

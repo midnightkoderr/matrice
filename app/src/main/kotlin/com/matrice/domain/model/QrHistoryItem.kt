@@ -12,4 +12,5 @@ data class QrHistoryItem(
     val style: QrStyleConfig? = null,
     /** 0 until it is stored. */
     val id: Long = 0,
+    val symbology: Symbology = Symbology.QR,
 )

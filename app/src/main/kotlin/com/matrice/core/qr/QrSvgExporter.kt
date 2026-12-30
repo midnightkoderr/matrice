@@ -1,19 +1,26 @@
 package com.matrice.core.qr
 
+import com.matrice.domain.model.Gradient
 import com.matrice.domain.model.QrStyleConfig
 import java.util.Base64
 import kotlin.math.roundToInt
 
 object QrSvgExporter {
+    private const val GRADIENT_ID = "code"
+
     /** [logoPng] is embedded in the file and only drawn if the style has a logo size. */
     fun export(matrix: QrMatrix, style: QrStyleConfig, logoPng: ByteArray? = null): String {
         val drawing = QrRenderer.render(matrix, style)
-        val size = number(drawing.size)
+        val width = number(drawing.width)
+        val height = number(drawing.height)
+        val pixelHeight = (1024 * drawing.height / drawing.width).roundToInt()
         return buildString {
-            append("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $size $size" width="1024" height="1024">""")
-            append("""<rect width="$size" height="$size" fill="${hex(drawing.background)}"/>""")
+            append("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $width $height" width="1024" height="$pixelHeight">""")
+            drawing.gradient?.let { appendGradient(it) }
+            append("""<rect width="$width" height="$height" fill="${hex(drawing.background)}"/>""")
             drawing.layers.forEach { layer ->
-                append("""<path fill="${hex(layer.color)}"""")
+                val fill = if (layer.gradient && drawing.gradient != null) "url(#$GRADIENT_ID)" else hex(layer.color)
+                append("""<path fill="$fill"""")
                 if (layer.evenOdd) append(""" fill-rule="evenodd"""")
                 append(""" d="""")
                 layer.draw(SvgPathSink(this))
@@ -27,6 +34,20 @@ object QrSvgExporter {
             }
             append("</svg>")
         }
+    }
+
+    private fun StringBuilder.appendGradient(gradient: QrGradient) {
+        val tag = if (gradient.type == Gradient.RADIAL) "radialGradient" else "linearGradient"
+        append("""<defs><$tag id="$GRADIENT_ID" gradientUnits="userSpaceOnUse" """)
+        if (gradient.type == Gradient.RADIAL) {
+            append("""cx="${number(gradient.centerX)}" cy="${number(gradient.centerY)}" r="${number(gradient.radius)}">""")
+        } else {
+            append("""x1="${number(gradient.left)}" y1="${number(gradient.top)}" """)
+            append("""x2="${number(gradient.right)}" y2="${number(gradient.bottom)}">""")
+        }
+        append("""<stop offset="0" stop-color="${hex(gradient.from)}"/>""")
+        append("""<stop offset="1" stop-color="${hex(gradient.to)}"/>""")
+        append("</$tag></defs>")
     }
 
     private fun hex(argb: Int): String = "#" + (argb and 0xFFFFFF).toString(16).padStart(6, '0')

@@ -8,6 +8,7 @@ import com.matrice.domain.model.HistorySource
 import com.matrice.domain.model.PixelStyle
 import com.matrice.domain.model.QrHistoryItem
 import com.matrice.domain.model.QrStyleConfig
+import com.matrice.domain.model.Symbology
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
@@ -98,6 +99,26 @@ class EditorViewModelTest {
         viewModel.onHistoryItemOpened(QrHistoryItem("tel:456", HistorySource.SCANNED, 0))
         assertEquals("tel:456", state.content)
         assertEquals(style, state.style)
+    }
+
+    @Test
+    fun `a barcode needs input that fits its format`() {
+        viewModel.onFormChange { it.copy(symbology = Symbology.EAN_13).withText(FormField.BARCODE, "59012341") }
+        assertNull(state.design)
+        viewModel.onFormChange { it.withText(FormField.BARCODE, "590123412345") }
+        assertEquals("5901234123457", state.content)
+        assertEquals(Symbology.EAN_13, state.matrix?.symbology)
+        viewModel.onFormChange { it.copy(symbology = Symbology.QR).withText(FormField.URL, "example.com") }
+        assertEquals("https://example.com", state.content)
+    }
+
+    @Test
+    fun `a barcode from the history keeps its format`() {
+        viewModel.onHistoryItemOpened(
+            QrHistoryItem("96385074", HistorySource.SCANNED, 0, symbology = Symbology.EAN_8),
+        )
+        assertEquals("96385074", state.content)
+        assertEquals(Symbology.EAN_8, state.form.symbology)
     }
 
     @Test

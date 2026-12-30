@@ -5,7 +5,10 @@ import com.matrice.R
 import com.matrice.domain.model.OtpAlgorithm
 import com.matrice.domain.model.OtpType
 import com.matrice.domain.model.QrPayload
+import com.matrice.domain.model.Symbology
 import com.matrice.domain.model.WifiSecurity
+import com.matrice.domain.parser.BarcodeText
+import com.matrice.domain.parser.QrPayloadCodec
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -41,6 +44,9 @@ enum class FormField(@StringRes val label: Int, val default: String = "") {
     OTP_SECRET(R.string.field_secret),
     OTP_PERIOD(R.string.field_period, default = "30"),
     OTP_COUNTER(R.string.field_counter, default = "0"),
+
+    /** The content of a linear barcode, which has no [QrType]. */
+    BARCODE(R.string.field_barcode),
 }
 
 /** The first field is shown as the summary, so it must not be a secret. */
@@ -101,10 +107,11 @@ data class QrForm(
     val otpType: OtpType = OtpType.TOTP,
     val otpAlgorithm: OtpAlgorithm = OtpAlgorithm.SHA1,
     val otpDigits: Int = 6,
+    val symbology: Symbology = Symbology.QR,
 ) {
     /** The fields that apply to the current options. */
     val visibleFields: List<FormField>
-        get() = type.fields.filterNot {
+        get() = if (symbology.linear) listOf(FormField.BARCODE) else type.fields.filterNot {
             (it == FormField.WIFI_PASSWORD && wifiSecurity == WifiSecurity.NONE) ||
                 (it == FormField.OTP_PERIOD && otpType != OtpType.TOTP) ||
                 (it == FormField.OTP_COUNTER && otpType != OtpType.HOTP)
@@ -112,7 +119,9 @@ data class QrForm(
 
     /** A short text for the editor, without secrets. */
     val summary: String
-        get() = if (type == QrType.CONTACT) {
+        get() = if (symbology.linear) {
+            text(FormField.BARCODE).trim()
+        } else if (type == QrType.CONTACT) {
             contact().run { fullName.ifEmpty { organization } }
         } else {
             text(type.fields.first()).trim()
@@ -124,6 +133,13 @@ data class QrForm(
     fun text(field: FormField): String = texts[field] ?: field.default
 
     fun withText(field: FormField, value: String): QrForm = copy(texts = texts + (field to value))
+
+    /** Fills in an existing code of any kind. */
+    fun withCode(content: String, symbology: Symbology): QrForm = if (symbology.linear) {
+        copy(symbology = symbology).withText(FormField.BARCODE, content)
+    } else {
+        copy(symbology = symbology).withPayload(QrPayloadCodec.decode(content))
+    }
 
     /** Fills in an existing code. The other types keep their values. */
     fun withPayload(payload: QrPayload): QrForm = when (payload) {
@@ -189,7 +205,7 @@ data class QrForm(
     fun isMissing(field: FormField): Boolean = text(field).isBlank() && when (field) {
         FormField.URL, FormField.TEXT, FormField.WIFI_SSID, FormField.WIFI_PASSWORD, FormField.EMAIL_ADDRESS,
         FormField.PHONE_NUMBER, FormField.SMS_NUMBER, FormField.LATITUDE, FormField.LONGITUDE, FormField.EVENT_TITLE,
-        FormField.OTP_ACCOUNT, FormField.OTP_SECRET, FormField.OTP_PERIOD, FormField.OTP_COUNTER,
+        FormField.OTP_ACCOUNT, FormField.OTP_SECRET, FormField.OTP_PERIOD, FormField.OTP_COUNTER, FormField.BARCODE,
         -> true
         // A contact needs any one of its names
         FormField.CONTACT_FIRST_NAME ->
@@ -205,6 +221,7 @@ data class QrForm(
         FormField.OTP_SECRET -> !base32.matches(secret())
         FormField.OTP_PERIOD -> (text(field).trim().toIntOrNull() ?: 0) < 1
         FormField.OTP_COUNTER -> (text(field).trim().toLongOrNull() ?: -1) < 0
+        FormField.BARCODE -> BarcodeText.normalize(symbology, text(field)) == null
         else -> false
     }
 
@@ -212,6 +229,9 @@ data class QrForm(
     fun toPayload(): QrPayload? {
         if (visibleFields.any { isMissing(it) || isInvalid(it) }) return null
         fun value(field: FormField) = text(field).trim()
+        if (symbology.linear) {
+            return BarcodeText.normalize(symbology, text(FormField.BARCODE))?.let { QrPayload.Text(it) }
+        }
         return when (type) {
             QrType.URL -> QrPayload.Url(value(FormField.URL))
             // Spaces can be part of a text, a network name or a password

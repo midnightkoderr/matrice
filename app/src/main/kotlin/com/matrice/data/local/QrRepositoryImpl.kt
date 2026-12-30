@@ -4,6 +4,7 @@ import com.matrice.domain.model.HistorySource
 import com.matrice.domain.model.QrHistoryItem
 import com.matrice.domain.model.QrStyleConfig
 import com.matrice.domain.model.StyleTemplate
+import com.matrice.domain.model.Symbology
 import com.matrice.domain.repository.QrRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -41,7 +42,9 @@ class QrRepositoryImpl(private val dao: QrDao) : QrRepository {
 
     // Entities get a new id: the names and contents decide what is replaced
 
-    private fun QrHistoryItem.toEntity() = HistoryEntity(content, source.name, createdAt, style?.let(::encodeStyle))
+    private fun QrHistoryItem.toEntity() = HistoryEntity(
+        content, source.name, createdAt, style?.let(::encodeStyle), symbology.name,
+    )
 
     private fun StyleTemplate.toEntity() = TemplateEntity(name, encodeStyle(style))
 
@@ -51,6 +54,7 @@ class QrRepositoryImpl(private val dao: QrDao) : QrRepository {
         createdAt = createdAt,
         style = style?.let(::decodeStyle),
         id = id,
+        symbology = Symbology.entries.find { it.name == symbology } ?: Symbology.QR,
     )
 
     private fun encodeStyle(style: QrStyleConfig): String = styleJson.encodeToString(style)

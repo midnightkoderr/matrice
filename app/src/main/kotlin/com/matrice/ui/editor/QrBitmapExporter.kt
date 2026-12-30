@@ -76,9 +76,11 @@ class QrBitmapExporter(private val context: Context) {
     private fun render(design: QrDesign): ImageBitmap {
         val picture = QrPicture(design.matrix, design.style)
         // A whole number of pixels per module keeps the edges sharp
-        val side = (ceil(MIN_SIDE / picture.size) * picture.size).toInt()
-        val image = ImageBitmap(side, side)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(side.toFloat(), side.toFloat())) {
+        val scale = ceil(MIN_SIDE / picture.width)
+        val width = (picture.width * scale).toInt()
+        val height = (picture.height * scale).toInt()
+        val image = ImageBitmap(width, height)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(width.toFloat(), height.toFloat())) {
             picture.draw(this, design.logo)
         }
         return image

@@ -3,6 +3,7 @@ package com.matrice.domain.parser
 import com.matrice.domain.model.OtpAlgorithm
 import com.matrice.domain.model.OtpType
 import com.matrice.domain.model.QrPayload
+import com.matrice.domain.model.Symbology
 import com.matrice.domain.model.WifiSecurity
 import java.math.BigDecimal
 import java.net.URLDecoder
@@ -33,6 +34,10 @@ object QrPayloadCodec {
         is QrPayload.Event -> encodeEvent(payload)
         is QrPayload.OtpAuth -> encodeOtp(payload)
     }
+
+    /** Like [decode], but a linear barcode is always plain text. */
+    fun decodeCode(raw: String, symbology: Symbology): QrPayload =
+        if (symbology.linear) QrPayload.Text(raw) else decode(raw)
 
     /**
      * Never fails: anything that isn't a complete known format is returned as [QrPayload.Text].

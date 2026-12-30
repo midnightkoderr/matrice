@@ -53,7 +53,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.matrice.R
 import com.matrice.core.qr.QrContrast
+import com.matrice.core.qr.QrMatrix
 import com.matrice.core.qr.QrMatrixGenerator
+import com.matrice.domain.model.Symbology
 import com.matrice.domain.parser.QrPayloadCodec
 import com.matrice.ui.canvas.CustomQrCanvas
 import com.matrice.ui.icons.MatriceIcons
@@ -132,7 +134,18 @@ fun EditorScreen(
     }
 }
 
-private val placeholderMatrix by lazy { checkNotNull(QrMatrixGenerator.generate("https://example.com")) }
+/** A valid code of each kind, to show while there is nothing to encode. */
+private fun placeholder(symbology: Symbology): QrMatrix {
+    val sample = when (symbology) {
+        Symbology.QR, Symbology.DATA_MATRIX, Symbology.AZTEC -> "https://example.com"
+        Symbology.EAN_13 -> "5901234123457"
+        Symbology.EAN_8 -> "96385074"
+        Symbology.UPC_A -> "036000291452"
+        Symbology.UPC_E -> "04252614"
+        Symbology.CODE_128 -> "MATRICE"
+    }
+    return checkNotNull(QrMatrixGenerator.generate(sample, symbology = symbology))
+}
 
 @Composable
 private fun Preview(state: EditorUiState, modifier: Modifier = Modifier, codeModifier: Modifier = Modifier) {
@@ -144,8 +157,9 @@ private fun Preview(state: EditorUiState, modifier: Modifier = Modifier, codeMod
             .padding(horizontal = 24.dp, vertical = 12.dp),
     ) {
         val matrix = state.matrix
+        val symbology = state.form.symbology
         CustomQrCanvas(
-            matrix = matrix ?: placeholderMatrix,
+            matrix = matrix ?: remember(symbology) { placeholder(symbology) },
             style = state.style,
             contentDescription = stringResource(if (matrix == null) R.string.preview_placeholder else R.string.preview_code),
             logo = state.logo,
@@ -186,7 +200,7 @@ private fun Rows(
 ) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         ExportButtons(enabled = state.design != null && !state.exporting, viewModel)
-        EditorSheet.entries.forEach { sheet ->
+        EditorSheet.entries.filter { it.isAvailable(state.form.symbology) }.forEach { sheet ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -219,6 +233,7 @@ private fun Rows(
 @Composable
 private fun EditorSheet.value(state: EditorUiState): String = when (this) {
     EditorSheet.DATA -> state.form.summary.replace('\n', ' ').ifEmpty { stringResource(R.string.value_empty) }
+    EditorSheet.FORMAT -> stringResource(state.form.symbology.label)
     EditorSheet.TYPE -> stringResource(state.form.type.label)
     EditorSheet.TEMPLATES -> state.templates.find { it.style == state.plainStyle }?.name
         ?: builtInTemplates.find { it.style == state.plainStyle }?.let { stringResource(it.label) }
