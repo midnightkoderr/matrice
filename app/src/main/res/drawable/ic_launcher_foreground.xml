@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Three finder eyes -->
+    <path
+        android:pathData="M36,36h14v14h-14z M58,36h14v14h-14z M36,58h14v14h-14z"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round" />
+    <!-- Pupils and data modules -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41,41h4v4h-4z M63,41h4v4h-4z M41,63h4v4h-4z M56,56h6v6h-6z M68,56h6v6h-6z M62,62h6v6h-6z M56,68h6v6h-6z M68,68h6v6h-6z" />
+</vector>
