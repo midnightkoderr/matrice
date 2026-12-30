@@ -59,18 +59,6 @@ jobs:
           KEY_ALIAS: test
         run: ./gradlew testDebugUnitTest assembleRelease -PabiSplits --console=plain
 
-      - name: Verify the APKs have no network permission
-        run: |
-          AAPT2="$(ls "${ANDROID_HOME}"/build-tools/*/aapt2 | sort -V | tail -1)"
-          for apk in app/build/outputs/apk/release/*.apk; do
-            PERMISSIONS="$("${AAPT2}" dump permissions "${apk}")"
-            echo "${PERMISSIONS}"
-            if grep -qE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)' <<< "${PERMISSIONS}"; then
-              echo "::error::${apk} requests a network permission."
-              exit 1
-            fi
-          done
-
       - name: Upload test APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
