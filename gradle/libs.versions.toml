@@ -4,6 +4,11 @@ kotlin = "2.4.21"
 composeBom = "2026.12.00"
 activityCompose = "1.13.1"
 coreKtx = "1.20.0"
+lifecycle = "2.11.1"
+camera = "1.7.0"
+koin = "4.2.2"
+zxing = "3.6.0"
+zxingCpp = "3.2.3"
 junit = "4.13.2"
 
 [libraries]
@@ -13,6 +18,15 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
+androidx-camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camera" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+zxing-cpp = { module = "io.github.zxing-cpp:android", version.ref = "zxingCpp" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]
