@@ -124,11 +124,16 @@ internal val Symbology.label: Int
         Symbology.QR -> R.string.format_qr
         Symbology.DATA_MATRIX -> R.string.format_data_matrix
         Symbology.AZTEC -> R.string.format_aztec
+        Symbology.PDF_417 -> R.string.format_pdf_417
         Symbology.EAN_13 -> R.string.format_ean_13
         Symbology.EAN_8 -> R.string.format_ean_8
         Symbology.UPC_A -> R.string.format_upc_a
         Symbology.UPC_E -> R.string.format_upc_e
         Symbology.CODE_128 -> R.string.format_code_128
+        Symbology.CODE_39 -> R.string.format_code_39
+        Symbology.CODE_93 -> R.string.format_code_93
+        Symbology.CODABAR -> R.string.format_codabar
+        Symbology.ITF -> R.string.format_itf
     }
 
 internal val Symbology.icon: ImageVector
@@ -146,5 +151,9 @@ internal val Symbology.error: Int
         Symbology.EAN_8 -> R.string.error_ean_8
         Symbology.UPC_A -> R.string.error_upc_a
         Symbology.UPC_E -> R.string.error_upc_e
+        Symbology.CODE_39 -> R.string.error_code_39
+        Symbology.CODABAR -> R.string.error_codabar
+        Symbology.ITF -> R.string.error_itf
+        // Code 93 takes the same characters
         else -> R.string.error_code_128
     }

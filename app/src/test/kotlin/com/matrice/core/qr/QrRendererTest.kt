@@ -50,11 +50,16 @@ class QrRendererTest {
         val samples = mapOf(
             Symbology.DATA_MATRIX to (content to BarcodeFormat.DATA_MATRIX),
             Symbology.AZTEC to (content to BarcodeFormat.AZTEC),
+            Symbology.PDF_417 to (content to BarcodeFormat.PDF_417),
             Symbology.EAN_13 to ("5901234123457" to BarcodeFormat.EAN_13),
             Symbology.EAN_8 to ("96385074" to BarcodeFormat.EAN_8),
             Symbology.UPC_A to ("036000291452" to BarcodeFormat.UPC_A),
             Symbology.UPC_E to ("04252614" to BarcodeFormat.UPC_E),
             Symbology.CODE_128 to ("Matrice-1.2 ~{}" to BarcodeFormat.CODE_128),
+            Symbology.CODE_39 to ("MATRICE-1.3 $/+%" to BarcodeFormat.CODE_39),
+            Symbology.CODE_93 to ("Matrice-1.3 ~{}" to BarcodeFormat.CODE_93),
+            Symbology.CODABAR to ("B12-$:/.+34D" to BarcodeFormat.CODABAR),
+            Symbology.ITF to ("00012345678905" to BarcodeFormat.ITF),
         )
         assertEquals(Symbology.entries.size - 1, samples.size)
         val style = QrStyleConfig(gradient = Gradient.LINEAR, gradientColor = 0xFF0D1B4C.toInt())
@@ -66,9 +71,13 @@ class QrRendererTest {
     }
 
     @Test
-    fun `text outside ASCII is kept in square barcodes`() {
+    fun `text outside ASCII is kept in 2D barcodes`() {
         val text = "Grüße, привет, 你好"
-        val formats = mapOf(Symbology.DATA_MATRIX to BarcodeFormat.DATA_MATRIX, Symbology.AZTEC to BarcodeFormat.AZTEC)
+        val formats = mapOf(
+            Symbology.DATA_MATRIX to BarcodeFormat.DATA_MATRIX,
+            Symbology.AZTEC to BarcodeFormat.AZTEC,
+            Symbology.PDF_417 to BarcodeFormat.PDF_417,
+        )
         formats.forEach { (symbology, format) ->
             val matrix = checkNotNull(QrMatrixGenerator.generate(text, symbology = symbology))
             assertEquals(symbology.name, text, decode(matrix, QrStyleConfig(), format))
@@ -132,7 +141,12 @@ class QrRendererTest {
             sink.fill(pixels, width, height, layer.evenOdd) { x, y -> gradient?.colorAt(x, y) ?: layer.color }
         }
         val image = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(width, height, pixels)))
-        val hints = mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.POSSIBLE_FORMATS to listOf(format))
+        val hints = mapOf(
+            DecodeHintType.TRY_HARDER to true,
+            DecodeHintType.POSSIBLE_FORMATS to listOf(format),
+            // Like the app's scanner
+            DecodeHintType.RETURN_CODABAR_START_END to true,
+        )
         return try {
             MultiFormatReader().decode(image, hints).text
         } catch (_: ReaderException) {

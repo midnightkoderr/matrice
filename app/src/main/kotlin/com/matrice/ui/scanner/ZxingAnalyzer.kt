@@ -14,11 +14,17 @@ internal fun codeReader() = BarcodeReader(
             BarcodeReader.Format.QR_CODE,
             BarcodeReader.Format.DATA_MATRIX,
             BarcodeReader.Format.AZTEC,
+            BarcodeReader.Format.PDF_417,
             BarcodeReader.Format.EAN_13,
             BarcodeReader.Format.EAN_8,
             BarcodeReader.Format.UPC_A,
             BarcodeReader.Format.UPC_E,
             BarcodeReader.Format.CODE_128,
+            // The extended variant would read "A+B" as "Ab"
+            BarcodeReader.Format.CODE_39_STD,
+            BarcodeReader.Format.CODE_93,
+            BarcodeReader.Format.CODABAR,
+            BarcodeReader.Format.ITF,
         ),
         tryHarder = true,
         tryRotate = true,
@@ -36,8 +42,13 @@ private fun BarcodeReader.Result.toCode(): ScannedCode? {
     return when (format) {
         BarcodeReader.Format.DATA_MATRIX -> ScannedCode(text, Symbology.DATA_MATRIX)
         BarcodeReader.Format.AZTEC -> ScannedCode(text, Symbology.AZTEC)
+        BarcodeReader.Format.PDF_417 -> ScannedCode(text, Symbology.PDF_417)
         BarcodeReader.Format.EAN_8 -> ScannedCode(text, Symbology.EAN_8)
         BarcodeReader.Format.CODE_128 -> ScannedCode(text, Symbology.CODE_128)
+        BarcodeReader.Format.CODE_39, BarcodeReader.Format.CODE_39_STD -> ScannedCode(text, Symbology.CODE_39)
+        BarcodeReader.Format.CODE_93 -> ScannedCode(text, Symbology.CODE_93)
+        BarcodeReader.Format.CODABAR -> ScannedCode(text, Symbology.CODABAR)
+        BarcodeReader.Format.ITF, BarcodeReader.Format.ITF_14 -> ScannedCode(text, Symbology.ITF)
         // The reader reports UPC-A as the EAN-13 that starts with 0, which it is the same as
         BarcodeReader.Format.EAN_13, BarcodeReader.Format.UPC_A ->
             if (text.length == 13 && text.startsWith('0')) {

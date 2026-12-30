@@ -7,7 +7,7 @@ import com.google.zxing.qrcode.encoder.Encoder
 import com.matrice.domain.model.ErrorCorrection
 import com.matrice.domain.model.Symbology
 
-/** The modules of a code, without a quiet zone. [size] is the width; only linear barcodes aren't square. */
+/** The modules of a code, without a quiet zone. [size] is the width; linear barcodes and PDF417 aren't square. */
 class QrMatrix(
     val size: Int,
     private val dark: BooleanArray,
