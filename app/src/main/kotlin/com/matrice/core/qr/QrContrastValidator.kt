@@ -16,9 +16,11 @@ enum class QrContrast {
 object QrContrastValidator {
     const val MIN_RATIO = 3.0
 
-    /** Rates the weakest of the pixel, eye and pupil colors against the background. */
+    /** Rates the weakest of the pixel, gradient, eye and pupil colors against the background. */
     fun validate(style: QrStyleConfig): QrContrast {
-        val colors = listOf(style.foreground, style.resolvedEyeColor, style.resolvedPupilColor)
+        val colors = listOfNotNull(
+            style.foreground, style.activeGradientColor, style.resolvedEyeColor, style.resolvedPupilColor,
+        )
         val background = luminance(style.background)
         val lighter = colors.count { luminance(it) > background }
         return when {

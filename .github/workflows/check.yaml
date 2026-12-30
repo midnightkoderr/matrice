@@ -1,12 +1,7 @@
 name: Check
 
-# Runs on every push to a release branch and on other pull requests into main, so that errors
-# show up before the release build.
+# Runs on pull requests into main, so that errors show up before the release build.
 on:
-  push:
-    branches: ['release/**']
-    paths-ignore:
-      - '**.md'
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -24,13 +19,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # paths-ignore looks at the whole pull request, so this finds pushes that only change documentation
+  changes:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      check: ${{ steps.decide.outputs.check }}
+    steps:
+      - name: Decide whether the app has to be checked
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          CHECK=true
+          # Only skips if the commit before the push has passed, so that no failure gets hidden
+          if [ "${GITHUB_EVENT_NAME}" = pull_request ] && [ -n "${BEFORE}" ] &&
+            PASSED="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/check.yaml/runs?head_sha=${BEFORE}&status=success" --jq .total_count)" &&
+            [ "${PASSED}" -gt 0 ] &&
+            OTHER="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BEFORE}...${AFTER}" --jq '
+              if .status != "ahead" then "rewritten history"
+              else .files[] | .filename, (.previous_filename // empty) | select(endswith(".md") | not) end')" &&
+            [ -z "${OTHER}" ]; then
+            CHECK=false
+          fi
+          echo "check=${CHECK}" | tee -a "${GITHUB_OUTPUT}"
+
   check:
-    # Release branches in this repository were already checked by their push
-    if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.pull_request.draft != true &&
-      !(github.event.pull_request.head.repo.full_name == github.repository &&
-      startsWith(github.head_ref, 'release/')))
+    needs: changes
+    if: needs.changes.outputs.check == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

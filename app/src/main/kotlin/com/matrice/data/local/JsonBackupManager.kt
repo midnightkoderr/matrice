@@ -6,6 +6,7 @@ import com.matrice.domain.model.HistorySource
 import com.matrice.domain.model.QrHistoryItem
 import com.matrice.domain.model.QrStyleConfig
 import com.matrice.domain.model.StyleTemplate
+import com.matrice.domain.model.Symbology
 import com.matrice.domain.repository.QrRepository
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +70,7 @@ object BackupCodec {
         val source: HistorySource = HistorySource.SCANNED,
         val createdAt: Long,
         val style: QrStyleConfig? = null,
+        val symbology: Symbology = Symbology.QR,
     )
 
     @Serializable
@@ -77,7 +79,7 @@ object BackupCodec {
     fun encode(history: List<QrHistoryItem>, templates: List<StyleTemplate>): String = styleJson.encodeToString(
         Backup(
             matriceBackup = VERSION,
-            history = history.map { HistoryEntry(it.content, it.source, it.createdAt, it.style) },
+            history = history.map { HistoryEntry(it.content, it.source, it.createdAt, it.style, it.symbology) },
             templates = templates.map { TemplateEntry(it.name, it.style) },
         ),
     )
@@ -93,7 +95,7 @@ object BackupCodec {
         return BackupContent(
             history = backup.history
                 .filter { it.content.isNotEmpty() }
-                .map { QrHistoryItem(it.content, it.source, it.createdAt, it.style?.cleaned()) },
+                .map { QrHistoryItem(it.content, it.source, it.createdAt, it.style?.cleaned(), symbology = it.symbology) },
             templates = backup.templates
                 .filter { it.name.isNotBlank() }
                 .map { StyleTemplate(it.name.trim(), it.style.cleaned()) },
@@ -107,6 +109,7 @@ object BackupCodec {
         eyeColor = eyeColor?.or(OPAQUE),
         pupilColor = pupilColor?.or(OPAQUE),
         logoScale = 0f,
+        gradientColor = gradientColor?.or(OPAQUE),
     )
 
     private const val OPAQUE = 0xFF000000.toInt()

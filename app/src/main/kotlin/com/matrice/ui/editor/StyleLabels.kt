@@ -3,10 +3,12 @@ package com.matrice.ui.editor
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.matrice.R
+import com.matrice.domain.model.ErrorCorrection
 import com.matrice.domain.model.EyeStyle
 import com.matrice.domain.model.FrameStyle
 import com.matrice.domain.model.PixelStyle
 import com.matrice.domain.model.PupilStyle
+import com.matrice.domain.model.Symbology
 import com.matrice.ui.icons.MatriceIcons
 
 internal val QrType.icon: ImageVector
@@ -95,4 +97,54 @@ internal val FrameStyle.label: Int
         FrameStyle.DASH -> R.string.shape_dash
         FrameStyle.DOT -> R.string.shape_dot
         FrameStyle.DOUBLE -> R.string.shape_double
+    }
+
+@get:StringRes
+internal val ErrorCorrection.label: Int
+    get() = when (this) {
+        ErrorCorrection.L -> R.string.correction_low
+        ErrorCorrection.M -> R.string.correction_medium
+        ErrorCorrection.Q -> R.string.correction_quartile
+        ErrorCorrection.H -> R.string.correction_high
+    }
+
+/** About how much of the code can be damaged. */
+@get:StringRes
+internal val ErrorCorrection.share: Int
+    get() = when (this) {
+        ErrorCorrection.L -> R.string.correction_low_share
+        ErrorCorrection.M -> R.string.correction_medium_share
+        ErrorCorrection.Q -> R.string.correction_quartile_share
+        ErrorCorrection.H -> R.string.correction_high_share
+    }
+
+@get:StringRes
+internal val Symbology.label: Int
+    get() = when (this) {
+        Symbology.QR -> R.string.format_qr
+        Symbology.DATA_MATRIX -> R.string.format_data_matrix
+        Symbology.AZTEC -> R.string.format_aztec
+        Symbology.EAN_13 -> R.string.format_ean_13
+        Symbology.EAN_8 -> R.string.format_ean_8
+        Symbology.UPC_A -> R.string.format_upc_a
+        Symbology.UPC_E -> R.string.format_upc_e
+        Symbology.CODE_128 -> R.string.format_code_128
+    }
+
+internal val Symbology.icon: ImageVector
+    get() = when (this) {
+        Symbology.QR -> MatriceIcons.Create
+        Symbology.DATA_MATRIX, Symbology.AZTEC -> MatriceIcons.Pixel
+        else -> MatriceIcons.Barcode
+    }
+
+/** What to tell the user when the input of a linear barcode can't be used. */
+@get:StringRes
+internal val Symbology.error: Int
+    get() = when (this) {
+        Symbology.EAN_13 -> R.string.error_ean_13
+        Symbology.EAN_8 -> R.string.error_ean_8
+        Symbology.UPC_A -> R.string.error_upc_a
+        Symbology.UPC_E -> R.string.error_upc_e
+        else -> R.string.error_code_128
     }

@@ -19,8 +19,8 @@ android {
         applicationId = "com.matrice"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.2.0"
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -75,6 +75,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.sqlite.framework)
+    implementation(libs.androidx.sqlite.async)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.room.compiler)

@@ -17,6 +17,8 @@ object MatriceIcons {
     val Chevron by icon("M9 6l6 6l-6 6")
     val Close by icon("M6 6l12 12M18 6l-12 12")
 
+    val Barcode by icon("M4 5v14M7 5v14M11 5v14M13 5v14M17 5v14M20 5v14")
+
     val Add by icon("M12 5v14M5 12h14")
 
     val Data by icon("M4 20l1 -4l11 -11l3 3l-11 11zM14 7l3 3M13 20h7")
@@ -27,6 +29,7 @@ object MatriceIcons {
     val Pupil by icon("M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0 -8zM12 3v1M12 20v1M3 12h1M20 12h1")
     val Frame by icon("M3 3h18v18h-18zM7 7h10v10h-10z")
     val Logo by icon("M4 5h16v14h-16zM4 16l5 -5l4 4l2 -2l5 4M15 9h0.01")
+    val Correction by icon("M12 3l8 3v6c0 5 -4 8 -8 9c-4 -1 -8 -4 -8 -9v-6zM8 12l3 3l5 -6")
 
     val Link by icon("M10 14l4 -4M11 7l2 -2a4 4 0 0 1 6 6l-2 2M13 17l-2 2a4 4 0 0 1 -6 -6l2 -2")
     val Text by icon("M5 7v-2h14v2M12 5v14M9 19h6")

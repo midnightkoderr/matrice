@@ -70,6 +70,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.matrice.R
 import com.matrice.domain.model.QrPayload
+import com.matrice.domain.model.Symbology
+import com.matrice.ui.editor.label
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
@@ -201,7 +203,7 @@ private fun PermissionRequest(onGranted: () -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun CameraPreview(torchOn: Boolean, onFlashAvailable: (Boolean) -> Unit, onCode: (String) -> Unit) {
+private fun CameraPreview(torchOn: Boolean, onFlashAvailable: (Boolean) -> Unit, onCode: (ScannedCode) -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnCode by rememberUpdatedState(onCode)
@@ -230,7 +232,7 @@ private fun CameraPreview(torchOn: Boolean, onFlashAvailable: (Boolean) -> Unit,
                 )
                 .build()
             val mainThread = ContextCompat.getMainExecutor(context)
-            analysis.setAnalyzer(analysisThread, ZxingAnalyzer { text -> mainThread.execute { currentOnCode(text) } })
+            analysis.setAnalyzer(analysisThread, ZxingAnalyzer { code -> mainThread.execute { currentOnCode(code) } })
             val selector = if (provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) {
                 CameraSelector.DEFAULT_BACK_CAMERA
             } else {
@@ -316,7 +318,13 @@ internal fun ResultSheet(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
         ) {
-            Text(stringResource(payload.typeLabel()), style = MaterialTheme.typography.titleLarge)
+            val type = stringResource(payload.typeLabel())
+            val title = when {
+                result.symbology == Symbology.QR -> type
+                payload is QrPayload.Text -> stringResource(result.symbology.label)
+                else -> "${stringResource(result.symbology.label)} · $type"
+            }
+            Text(title, style = MaterialTheme.typography.titleLarge)
             SelectionContainer(
                 Modifier
                     .heightIn(max = 280.dp)

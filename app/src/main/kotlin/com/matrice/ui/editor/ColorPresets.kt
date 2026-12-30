@@ -2,6 +2,7 @@ package com.matrice.ui.editor
 
 import androidx.annotation.StringRes
 import com.matrice.R
+import com.matrice.domain.model.Gradient
 import com.matrice.domain.model.QrStyleConfig
 
 /** Colors that go well together and scan reliably. */
@@ -18,7 +19,14 @@ class ColorPreset(
     private val pupil = pupil?.toInt()
 
     fun applyTo(style: QrStyleConfig): QrStyleConfig =
-        style.copy(foreground = foreground, background = background, eyeColor = eye, pupilColor = pupil)
+        style.copy(
+            foreground = foreground,
+            background = background,
+            eyeColor = eye,
+            pupilColor = pupil,
+            gradient = Gradient.NONE,
+            gradientColor = null,
+        )
 }
 
 val colorPresets = listOf(

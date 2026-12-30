@@ -29,7 +29,7 @@
     <string name="scanner_pick_image">Scan image</string>
     <string name="scanner_light_on">Light on</string>
     <string name="scanner_light_off">Light off</string>
-    <string name="scanner_no_code_in_image">No QR code found in this image</string>
+    <string name="scanner_no_code_in_image">No code found in this image</string>
     <string name="scanner_no_app">No installed app can open this</string>
     <string name="scanner_camera_failed">The camera is not available. You can still scan an image.</string>
     <string name="scanner_permission_reason">Matrice needs the camera to scan codes. Pictures never leave your device.</string>
@@ -59,15 +59,17 @@
     <string name="editor_pupil">Pupil</string>
     <string name="editor_frame">Frame</string>
     <string name="editor_logo">Logo</string>
+    <string name="editor_correction">Error correction</string>
 
     <string name="value_empty">Empty</string>
     <string name="value_custom">Custom</string>
 
-    <string name="preview_code">Preview of your QR code</string>
-    <string name="preview_placeholder">Sample QR code</string>
+    <string name="preview_code">Preview of your code</string>
+    <string name="preview_placeholder">Sample code</string>
     <string name="preview_empty">Fill in the data to create your code</string>
-    <string name="preview_too_long">This is too much data for one QR code</string>
+    <string name="preview_too_long">This is too much data for one code of this format</string>
     <string name="preview_low_contrast">These colors are too similar to scan reliably</string>
+    <string name="preview_unreadable">A test scan could not read this code. Try a simpler style, other colors or a smaller logo.</string>
     <string name="preview_inverted">Some scanners can\'t read light codes on a dark background</string>
 
     <string name="message_saved">Saved</string>
@@ -141,6 +143,17 @@
     <string name="logo_replace">Replace</string>
     <string name="logo_remove">Remove</string>
     <string name="logo_size">Size</string>
+
+    <string name="correction_hint">Higher levels still scan when part of the code is dirty or damaged, but make it denser. The numbers show about how much can be lost.</string>
+    <string name="correction_locked">Codes with a logo always use the highest level, because the logo covers part of the code.</string>
+    <string name="correction_low">Low</string>
+    <string name="correction_medium">Medium</string>
+    <string name="correction_quartile">Quartile</string>
+    <string name="correction_high">High</string>
+    <string name="correction_low_share" translatable="false">7%</string>
+    <string name="correction_medium_share" translatable="false">15%</string>
+    <string name="correction_quartile_share" translatable="false">25%</string>
+    <string name="correction_high_share" translatable="false">30%</string>
 
     <string name="shape_sharp">Sharp</string>
     <string name="shape_soft">Soft</string>
@@ -261,4 +274,35 @@
     <string name="message_backup_restored">Backup imported</string>
     <string name="message_restore_failed">This file is not a readable Matrice backup</string>
     <string name="message_history_cleared">History cleared</string>
+    <string name="settings_icon">App icon</string>
+    <string name="settings_icon_hint">Some launchers take a moment to show the change</string>
+    <string name="icon_classic">Classic</string>
+    <string name="icon_rounded">Rounded</string>
+    <string name="icon_dots">Dots</string>
+    <string name="icon_liquid">Liquid</string>
+    <string name="icon_create">Create</string>
+    <string name="icon_hex">Hex</string>
+    <string name="icon_light">Light</string>
+    <string name="icon_teal">Teal</string>
+    <string name="icon_sunset">Sunset</string>
+
+    <string name="editor_format">Code format</string>
+    <string name="format_qr">QR code</string>
+    <string name="format_data_matrix">Data Matrix</string>
+    <string name="format_aztec">Aztec</string>
+    <string name="format_ean_13">EAN-13</string>
+    <string name="format_ean_8">EAN-8</string>
+    <string name="format_upc_a">UPC-A</string>
+    <string name="format_upc_e">UPC-E</string>
+    <string name="format_code_128">Code 128</string>
+    <string name="field_barcode">Barcode content</string>
+    <string name="error_ean_13">Enter 12 digits, or 13 with a correct last digit</string>
+    <string name="error_ean_8">Enter 7 digits, or 8 with a correct last digit</string>
+    <string name="error_upc_a">Enter 11 digits, or 12 with a correct last digit</string>
+    <string name="error_upc_e">Enter 7 digits starting with 0 or 1, or 8 with a correct last digit</string>
+    <string name="error_code_128">Up to 80 English letters, digits and symbols</string>
+    <string name="color_gradient">Gradient</string>
+    <string name="color_gradient_end">Blend to</string>
+    <string name="gradient_linear">Linear</string>
+    <string name="gradient_radial">Radial</string>
 </resources>

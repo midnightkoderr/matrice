@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.matrice.R
 import com.matrice.domain.model.OtpAlgorithm
 import com.matrice.domain.model.OtpType
+import com.matrice.domain.model.Symbology
 import com.matrice.domain.model.WifiSecurity
 import java.time.Instant
 import java.time.LocalDate
@@ -58,16 +59,16 @@ internal fun DataForm(form: QrForm, onChange: ((QrForm) -> QrForm) -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
     ) {
-        if (form.type == QrType.WIFI) {
+        if (!form.symbology.linear && form.type == QrType.WIFI) {
             Choice(WifiSecurity.entries, form.wifiSecurity, { it.label() }) { value ->
                 onChange { it.copy(wifiSecurity = value) }
             }
         }
-        if (form.type == QrType.OTP) {
+        if (!form.symbology.linear && form.type == QrType.OTP) {
             Choice(OtpType.entries, form.otpType, { it.label() }) { value -> onChange { it.copy(otpType = value) } }
         }
         form.visibleFields.forEach { field -> key(field) { FormTextField(field, form, onChange) } }
-        when (form.type) {
+        when (form.type.takeUnless { form.symbology.linear }) {
             QrType.WIFI -> SwitchRow(R.string.wifi_hidden, form.wifiHidden) { value ->
                 onChange { it.copy(wifiHidden = value) }
             }
@@ -91,7 +92,7 @@ private fun FormTextField(field: FormField, form: QrForm, onChange: ((QrForm) ->
     var text by remember { mutableStateOf(form.text(field)) }
     val multiline = field in multilineFields
     val hint = when {
-        form.isInvalid(field) -> field.errorText()
+        form.isInvalid(field) -> field.errorText(form.symbology)
         form.isMissing(field) ->
             if (field == FormField.CONTACT_FIRST_NAME) R.string.hint_contact_name else R.string.hint_required
         else -> null
@@ -108,7 +109,7 @@ private fun FormTextField(field: FormField, form: QrForm, onChange: ((QrForm) ->
         singleLine = !multiline,
         minLines = if (multiline) 3 else 1,
         maxLines = if (multiline) 6 else 1,
-        keyboardOptions = field.keyboard(),
+        keyboardOptions = field.keyboard(form.symbology),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -122,7 +123,8 @@ private val multilineFields = setOf(
 )
 
 @StringRes
-private fun FormField.errorText(): Int = when (this) {
+private fun FormField.errorText(symbology: Symbology): Int = when (this) {
+    FormField.BARCODE -> symbology.error
     FormField.URL -> R.string.error_url
     FormField.LATITUDE -> R.string.error_latitude
     FormField.LONGITUDE -> R.string.error_longitude
@@ -130,7 +132,12 @@ private fun FormField.errorText(): Int = when (this) {
     else -> R.string.error_number
 }
 
-private fun FormField.keyboard(): KeyboardOptions = when (this) {
+private fun FormField.keyboard(symbology: Symbology): KeyboardOptions = when (this) {
+    FormField.BARCODE -> if (symbology == Symbology.CODE_128) {
+        KeyboardOptions(autoCorrectEnabled = false)
+    } else {
+        KeyboardOptions(keyboardType = KeyboardType.Number)
+    }
     FormField.URL, FormField.CONTACT_WEBSITE -> KeyboardOptions(keyboardType = KeyboardType.Uri)
     FormField.EMAIL_ADDRESS, FormField.CONTACT_EMAIL -> KeyboardOptions(keyboardType = KeyboardType.Email)
     FormField.PHONE_NUMBER, FormField.SMS_NUMBER, FormField.CONTACT_PHONE ->

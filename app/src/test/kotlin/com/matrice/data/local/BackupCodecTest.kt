@@ -5,6 +5,7 @@ import com.matrice.domain.model.PixelStyle
 import com.matrice.domain.model.QrHistoryItem
 import com.matrice.domain.model.QrStyleConfig
 import com.matrice.domain.model.StyleTemplate
+import com.matrice.domain.model.Symbology
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -17,6 +18,7 @@ class BackupCodecTest {
         val history = listOf(
             QrHistoryItem("WIFI:T:WPA;S:a;P:\"b\";;", HistorySource.CREATED, 5, style, id = 7),
             QrHistoryItem("two\nlines ü", HistorySource.SCANNED, 4, id = 6),
+            QrHistoryItem("96385074", HistorySource.SCANNED, 3, id = 5, symbology = Symbology.EAN_8),
         )
         val content = checkNotNull(BackupCodec.decode(BackupCodec.encode(history, listOf(StyleTemplate("Mine", style, id = 3)))))
         assertEquals(history.map { it.copy(id = 0) }, content.history)

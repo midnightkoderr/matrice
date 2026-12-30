@@ -41,6 +41,7 @@ val appModule = module {
             loadLogo = exporter::loadLogo,
             saveDesign = exporter::save,
             createShareFile = exporter::createShareFile,
+            canScan = exporter::canScan,
             repository = get(),
         )
     }

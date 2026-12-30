@@ -32,7 +32,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.matrice.R
 import com.matrice.domain.model.HistorySource
 import com.matrice.domain.model.QrHistoryItem
+import com.matrice.domain.model.Symbology
 import com.matrice.ui.editor.icon
+import com.matrice.ui.editor.label
 import com.matrice.ui.editor.type
 import com.matrice.ui.scanner.ResultSheet
 import com.matrice.ui.scanner.ScanResult
@@ -78,7 +80,7 @@ fun HistoryScreen(
 
     entries?.find { it.item.id == openId }?.let { entry ->
         ResultSheet(
-            result = ScanResult(entry.item.content, entry.payload),
+            result = ScanResult(entry.item.content, entry.payload, entry.item.symbology),
             onDismiss = { openId = null },
         ) {
             FilledTonalButton(
@@ -105,7 +107,9 @@ fun HistoryScreen(
 
 @Composable
 private fun HistoryRow(entry: HistoryEntry, onClick: () -> Unit) {
-    val type = stringResource(entry.payload.typeLabel())
+    val symbology = entry.item.symbology
+    val type = stringResource(if (symbology.linear) symbology.label else entry.payload.typeLabel())
+    val format = if (symbology == Symbology.QR || symbology.linear) "" else " · ${stringResource(symbology.label)}"
     val source = stringResource(
         if (entry.item.source == HistorySource.CREATED) R.string.history_created else R.string.history_scanned,
     )
@@ -121,7 +125,7 @@ private fun HistoryRow(entry: HistoryEntry, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
     ) {
-        Icon(entry.payload.type.icon, contentDescription = type)
+        Icon(if (symbology.linear) symbology.icon else entry.payload.type.icon, contentDescription = type)
         Column {
             Text(
                 text = entry.title.ifEmpty { type },
@@ -130,7 +134,7 @@ private fun HistoryRow(entry: HistoryEntry, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "$source · $time",
+                text = "$source · $time$format",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

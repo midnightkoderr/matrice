@@ -25,8 +25,9 @@ class HistoryViewModel(private val repository: QrRepository) : ViewModel() {
         .map { items ->
             val form = QrForm.empty(LocalDateTime.now())
             items.map { item ->
-                val payload = QrPayloadCodec.decode(item.content)
-                HistoryEntry(item, payload, form.withPayload(payload).summary.replace('\n', ' '))
+                val payload = QrPayloadCodec.decodeCode(item.content, item.symbology)
+                val title = form.withCode(item.content, item.symbology).summary
+                HistoryEntry(item, payload, title.replace('\n', ' '))
             }
         }
         .flowOn(Dispatchers.Default)
