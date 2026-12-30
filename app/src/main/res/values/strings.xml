@@ -2,4 +2,37 @@
 <resources>
     <string name="app_name">Matrice</string>
     <string name="app_tagline">Offline QR designer and scanner</string>
+
+    <string name="type_url">Link</string>
+    <string name="type_text">Text</string>
+    <string name="type_wifi">Wi-Fi network</string>
+    <string name="type_email">Email</string>
+    <string name="type_phone">Phone number</string>
+    <string name="type_sms">Text message</string>
+    <string name="type_contact">Contact</string>
+    <string name="type_location">Location</string>
+    <string name="type_event">Event</string>
+    <string name="type_otp">One-time password</string>
+
+    <string name="action_open_link">Open link</string>
+    <string name="action_write_email">Write email</string>
+    <string name="action_dial">Dial</string>
+    <string name="action_write_message">Write message</string>
+    <string name="action_add_contact">Add contact</string>
+    <string name="action_open_map">Open map</string>
+    <string name="action_add_event">Add to calendar</string>
+    <string name="action_add_otp">Add to authenticator</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_copy_password">Copy password</string>
+    <string name="action_share">Share</string>
+
+    <string name="scanner_pick_image">Scan image</string>
+    <string name="scanner_light_on">Light on</string>
+    <string name="scanner_light_off">Light off</string>
+    <string name="scanner_no_code_in_image">No QR code found in this image</string>
+    <string name="scanner_no_app">No installed app can open this</string>
+    <string name="scanner_camera_failed">The camera is not available. You can still scan an image.</string>
+    <string name="scanner_permission_reason">Matrice needs the camera to scan codes. Pictures never leave your device.</string>
+    <string name="scanner_permission_allow">Allow camera</string>
+    <string name="scanner_permission_settings">Open app settings</string>
 </resources>
