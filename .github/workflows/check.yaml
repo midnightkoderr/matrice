@@ -1,12 +1,7 @@
 name: Check
 
-# Runs on every push to a release branch and on other pull requests into main, so that errors
-# show up before the release build.
+# Runs on pull requests into main, so that errors show up before the release build.
 on:
-  push:
-    branches: ['release/**']
-    paths-ignore:
-      - '**.md'
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -25,12 +20,7 @@ concurrency:
 
 jobs:
   check:
-    # Release branches in this repository were already checked by their push
-    if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.pull_request.draft != true &&
-      !(github.event.pull_request.head.repo.full_name == github.repository &&
-      startsWith(github.head_ref, 'release/')))
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
