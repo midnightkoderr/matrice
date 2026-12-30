@@ -15,10 +15,13 @@ android {
 
     defaultConfig {
         applicationId = "com.matrice"
-        minSdk = 26
+        minSdk = 33
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     signingConfigs {
@@ -38,16 +41,6 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("release")
-        }
-    }
-
-    // Enabled with -PabiSplits
-    splits {
-        abi {
-            isEnable = project.hasProperty("abiSplits")
-            reset()
-            include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = false
         }
     }
 
