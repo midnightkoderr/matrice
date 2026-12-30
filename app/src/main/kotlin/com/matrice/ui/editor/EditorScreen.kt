@@ -137,12 +137,14 @@ fun EditorScreen(
 /** A valid code of each kind, to show while there is nothing to encode. */
 private fun placeholder(symbology: Symbology): QrMatrix {
     val sample = when (symbology) {
-        Symbology.QR, Symbology.DATA_MATRIX, Symbology.AZTEC -> "https://example.com"
+        Symbology.QR, Symbology.DATA_MATRIX, Symbology.AZTEC, Symbology.PDF_417 -> "https://example.com"
         Symbology.EAN_13 -> "5901234123457"
         Symbology.EAN_8 -> "96385074"
         Symbology.UPC_A -> "036000291452"
         Symbology.UPC_E -> "04252614"
-        Symbology.CODE_128 -> "MATRICE"
+        Symbology.CODE_128, Symbology.CODE_39, Symbology.CODE_93 -> "MATRICE"
+        Symbology.CODABAR -> "A123456A"
+        Symbology.ITF -> "00012345678905"
     }
     return checkNotNull(QrMatrixGenerator.generate(sample, symbology = symbology))
 }

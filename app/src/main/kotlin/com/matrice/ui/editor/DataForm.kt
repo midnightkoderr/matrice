@@ -133,10 +133,11 @@ private fun FormField.errorText(symbology: Symbology): Int = when (this) {
 }
 
 private fun FormField.keyboard(symbology: Symbology): KeyboardOptions = when (this) {
-    FormField.BARCODE -> if (symbology == Symbology.CODE_128) {
-        KeyboardOptions(autoCorrectEnabled = false)
-    } else {
-        KeyboardOptions(keyboardType = KeyboardType.Number)
+    FormField.BARCODE -> when (symbology) {
+        Symbology.CODE_128, Symbology.CODE_93 -> KeyboardOptions(autoCorrectEnabled = false)
+        Symbology.CODE_39, Symbology.CODABAR ->
+            KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false)
+        else -> KeyboardOptions(keyboardType = KeyboardType.Number)
     }
     FormField.URL, FormField.CONTACT_WEBSITE -> KeyboardOptions(keyboardType = KeyboardType.Uri)
     FormField.EMAIL_ADDRESS, FormField.CONTACT_EMAIL -> KeyboardOptions(keyboardType = KeyboardType.Email)

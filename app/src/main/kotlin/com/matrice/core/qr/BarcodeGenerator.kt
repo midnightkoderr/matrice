@@ -16,11 +16,16 @@ internal object BarcodeGenerator {
             Symbology.QR -> return null
             Symbology.DATA_MATRIX -> BarcodeFormat.DATA_MATRIX
             Symbology.AZTEC -> BarcodeFormat.AZTEC
+            Symbology.PDF_417 -> BarcodeFormat.PDF_417
             Symbology.EAN_13 -> BarcodeFormat.EAN_13
             Symbology.EAN_8 -> BarcodeFormat.EAN_8
             Symbology.UPC_A -> BarcodeFormat.UPC_A
             Symbology.UPC_E -> BarcodeFormat.UPC_E
             Symbology.CODE_128 -> BarcodeFormat.CODE_128
+            Symbology.CODE_39 -> BarcodeFormat.CODE_39
+            Symbology.CODE_93 -> BarcodeFormat.CODE_93
+            Symbology.CODABAR -> BarcodeFormat.CODABAR
+            Symbology.ITF -> BarcodeFormat.ITF
         }
         val text = BarcodeText.normalize(symbology, content) ?: return null
         val hints = buildMap<EncodeHintType, Any> {
@@ -33,7 +38,7 @@ internal object BarcodeGenerator {
                 if (!ascii) put(EncodeHintType.DATA_MATRIX_COMPACT, true)
             }
         }
-        // Without a requested size, every module is one bit
+        // Without a requested size, every module is one bit (PDF417 rows are several bits high)
         val bits = try {
             MultiFormatWriter().encode(text, format, 0, 0, hints)
         } catch (_: WriterException) {

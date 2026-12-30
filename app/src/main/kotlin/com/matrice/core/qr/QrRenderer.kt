@@ -72,11 +72,12 @@ object QrRenderer {
     fun render(matrix: QrMatrix, style: QrStyleConfig): QrDrawing = when {
         matrix.symbology == Symbology.QR -> renderQr(matrix, style)
         matrix.symbology.linear -> renderBars(matrix, style)
-        else -> renderSquares(matrix, style)
+        else -> renderModules(matrix, style)
     }
 
-    private fun renderSquares(matrix: QrMatrix, style: QrStyleConfig): QrDrawing {
-        val total = matrix.size + 2 * QUIET_ZONE
+    private fun renderModules(matrix: QrMatrix, style: QrStyleConfig): QrDrawing {
+        val width = matrix.size + 2 * QUIET_ZONE
+        val height = matrix.height + 2 * QUIET_ZONE
         val layer = QrLayer(style.foreground, gradient = true) {
             for (y in 0 until matrix.height) {
                 runs(matrix, y) { start, end ->
@@ -84,8 +85,8 @@ object QrRenderer {
                 }
             }
         }
-        val gradient = gradient(style, QUIET_ZONE, QUIET_ZONE, total - QUIET_ZONE, total - QUIET_ZONE)
-        return QrDrawing(total, total, style.background, listOf(layer), null, gradient)
+        val gradient = gradient(style, QUIET_ZONE, QUIET_ZONE, width - QUIET_ZONE, height - QUIET_ZONE)
+        return QrDrawing(width, height, style.background, listOf(layer), null, gradient)
     }
 
     private fun renderBars(matrix: QrMatrix, style: QrStyleConfig): QrDrawing {

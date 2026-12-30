@@ -14,7 +14,7 @@
 - **7 frame styles:** None, Thin, Round, Thick, Dash, Dot, Double
 - **28 color presets** + custom foreground, background, eye, and pupil colors
 - **Linear and radial gradients** for the code color
-- **Barcodes:** Data Matrix, Aztec, EAN-13, EAN-8, UPC-A, UPC-E and Code 128, with custom colors and gradients
+- **12 barcode formats:** Data Matrix, Aztec, PDF417, EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, Code 93, Codabar and ITF, with custom colors and gradients
 - **Center logo support** with adjustable scale
 - **Error correction levels:** Low, Medium, Quartile, High (always High with a logo)
 - **Automatic scan check** that warns you when a design can't be read
@@ -24,7 +24,7 @@
 ### Scan & Decode
 - **Instant QR and barcode scanning** with the camera
 - **Gallery image scanning** to decode codes from stored photos
-- **Barcode formats:** QR, Data Matrix, Aztec, EAN-13, EAN-8, UPC-A, UPC-E, Code 128
+- **Barcode formats:** QR, Data Matrix, Aztec, PDF417, EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, Code 93, Codabar, ITF
 - **Recognizes all 10 QR types** and offers the matching action
 - **Result actions:** open links and maps, dial, write emails and messages, add contacts and events, copy Wi-Fi passwords, and more
 

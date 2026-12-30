@@ -24,5 +24,17 @@ class BarcodeTextTest {
         assertNull(normalize(Symbology.UPC_E, "24252614"))
         assertNull(normalize(Symbology.CODE_128, "Grüße"))
         assertNull(normalize(Symbology.CODE_128, "x".repeat(81)))
+        assertNull(normalize(Symbology.CODE_93, "Grüße"))
+        listOf("", "A*B", "Straße", "A".repeat(81)).forEach { assertNull(it, normalize(Symbology.CODE_39, it)) }
+        listOf("1", "A12", "12B", "E12E", "1A2").forEach { assertNull(it, normalize(Symbology.CODABAR, it)) }
+        listOf("1234", "1234567", "12345a", "1".repeat(82)).forEach { assertNull(it, normalize(Symbology.ITF, it)) }
+    }
+
+    @Test
+    fun `input is turned into what the format can hold`() {
+        assertEquals("AB-12 +", normalize(Symbology.CODE_39, "ab-12 +"))
+        assertEquals("A12-34A", normalize(Symbology.CODABAR, "12-34"))
+        assertEquals("B12-34D", normalize(Symbology.CODABAR, " b12-34d "))
+        assertEquals("00012345678905", normalize(Symbology.ITF, "00012345678905"))
     }
 }
