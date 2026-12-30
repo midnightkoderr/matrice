@@ -12,6 +12,7 @@ import com.matrice.domain.model.FrameStyle
 import com.matrice.domain.model.PixelStyle
 import com.matrice.domain.model.PupilStyle
 import com.matrice.domain.model.QrStyleConfig
+import com.matrice.ui.editor.builtInTemplates
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -27,6 +28,7 @@ class QrRendererTest {
         val styles = PixelStyle.entries.map { QrStyleConfig(pixel = it) } +
             EyeStyle.entries.flatMap { eye -> PupilStyle.entries.map { QrStyleConfig(eye = eye, pupil = it) } } +
             FrameStyle.entries.map { QrStyleConfig(frame = it) } +
+            builtInTemplates.map { it.style } +
             QrStyleConfig(logoScale = QrStyleConfig.MAX_LOGO_SCALE)
         val unreadable = styles.filter { scan(content, it) != content }
         assertTrue("Unreadable:\n" + unreadable.joinToString("\n"), unreadable.isEmpty())

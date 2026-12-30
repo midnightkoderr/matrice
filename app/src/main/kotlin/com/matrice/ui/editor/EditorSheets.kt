@@ -66,6 +66,7 @@ import com.matrice.ui.icons.MatriceIcons
 enum class EditorSheet(@StringRes val title: Int) {
     DATA(R.string.editor_data),
     TYPE(R.string.editor_type),
+    TEMPLATES(R.string.editor_templates),
     COLOR(R.string.editor_color),
     PIXEL(R.string.editor_pixel),
     EYE(R.string.editor_eye),
@@ -78,6 +79,7 @@ internal val EditorSheet.icon: ImageVector
     get() = when (this) {
         EditorSheet.DATA -> MatriceIcons.Data
         EditorSheet.TYPE -> MatriceIcons.Create
+        EditorSheet.TEMPLATES -> MatriceIcons.Template
         EditorSheet.COLOR -> MatriceIcons.Color
         EditorSheet.PIXEL -> MatriceIcons.Pixel
         EditorSheet.EYE -> MatriceIcons.Eye
@@ -125,6 +127,7 @@ internal fun EditorSheetHost(
                         }
                     }
                 }
+                EditorSheet.TEMPLATES -> TemplateSheet(state, viewModel)
                 EditorSheet.COLOR -> ColorSheet(style, viewModel::onStyleChange)
                 EditorSheet.PIXEL -> TileGrid {
                     items(PixelStyle.entries) { pixel ->
@@ -226,7 +229,7 @@ internal fun Tile(label: String, selected: Boolean, onClick: () -> Unit, content
 private val pixelRegion = QrRect(11f, 11f, 7f)
 private val eyeRegion = QrRect(3.5f, 3.5f, 8f)
 private val pupilRegion = QrRect(5.4f, 5.4f, 4.2f)
-private val sampleMatrix by lazy { checkNotNull(QrMatrixGenerator.generate("MATRICE")) }
+internal val sampleMatrix by lazy { checkNotNull(QrMatrixGenerator.generate("MATRICE")) }
 
 /** Shows a part of a sample code drawn with [style], or all of it without a [region]. */
 @Composable

@@ -38,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -52,13 +54,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.matrice.R
 import com.matrice.core.qr.QrContrast
 import com.matrice.core.qr.QrMatrixGenerator
+import com.matrice.domain.parser.QrPayloadCodec
 import com.matrice.ui.canvas.CustomQrCanvas
 import com.matrice.ui.icons.MatriceIcons
+import com.matrice.ui.scanner.copyText
+import com.matrice.ui.scanner.isSecret
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun EditorScreen(modifier: Modifier = Modifier, viewModel: EditorViewModel = koinViewModel()) {
+fun EditorScreen(
+    autoCopy: Boolean,
+    modifier: Modifier = Modifier,
+    viewModel: EditorViewModel = koinViewModel(),
+) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var sheet by rememberSaveable { mutableStateOf<EditorSheet?>(null) }
@@ -68,6 +78,16 @@ fun EditorScreen(modifier: Modifier = Modifier, viewModel: EditorViewModel = koi
         if (messageText != null) {
             snackbar.showSnackbar(messageText)
             viewModel.onMessageShown()
+        }
+    }
+    LaunchedEffect(state.exportedContent) {
+        state.exportedContent?.let { content ->
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            if (autoCopy) {
+                val payload = QrPayloadCodec.decode(content)
+                context.copyText(content, sensitive = payload.isSecret)
+            }
+            viewModel.onExportHandled()
         }
     }
     LaunchedEffect(state.shareUri) {
@@ -200,6 +220,9 @@ private fun Rows(
 private fun EditorSheet.value(state: EditorUiState): String = when (this) {
     EditorSheet.DATA -> state.form.summary.replace('\n', ' ').ifEmpty { stringResource(R.string.value_empty) }
     EditorSheet.TYPE -> stringResource(state.form.type.label)
+    EditorSheet.TEMPLATES -> state.templates.find { it.style == state.plainStyle }?.name
+        ?: builtInTemplates.find { it.style == state.plainStyle }?.let { stringResource(it.label) }
+        ?: stringResource(R.string.value_custom)
     EditorSheet.COLOR -> colorPresets.find { it.applyTo(state.style) == state.style }
         ?.let { stringResource(it.label) } ?: stringResource(R.string.value_custom)
     EditorSheet.PIXEL -> stringResource(state.style.pixel.label)

@@ -67,6 +67,25 @@ class QrFormTest {
     }
 
     @Test
+    fun `an existing code fills the form completely`() {
+        val start = LocalDateTime.of(2026, 7, 1, 18, 0)
+        val payloads = listOf(
+            QrPayload.Url("https://example.com"),
+            QrPayload.Text(" two\nlines "),
+            QrPayload.Wifi("Home", "secret", WifiSecurity.SAE, hidden = true),
+            QrPayload.Email("a@example.com", "Hi", "Text"),
+            QrPayload.Phone("123"),
+            QrPayload.Sms("123", "Hello"),
+            QrPayload.Contact("Ada", "L", "1", "a@example.com", "Org", "Dev", "Street 1", "example.com", "Note"),
+            QrPayload.Location(-33.85, 151.2, "Harbour"),
+            QrPayload.Event("Party", start, start.plusHours(2), location = "Home", description = "Cake"),
+            QrPayload.OtpAuth("JBSWY3DP", "me", "Shop", OtpType.HOTP, digits = 8, counter = 5),
+        )
+        assertEquals(QrType.entries, payloads.map { it.type })
+        payloads.forEach { assertEquals(it, empty.withPayload(it).toPayload()) }
+    }
+
+    @Test
     fun `moving the start keeps the length of an event`() {
         val event = form(QrType.EVENT, FormField.EVENT_TITLE to "Party")
         assertEquals(LocalDateTime.of(2026, 5, 5, 0, 0), event.eventStart)

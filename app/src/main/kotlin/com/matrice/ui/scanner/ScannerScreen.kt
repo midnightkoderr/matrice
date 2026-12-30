@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.provider.Settings
 import android.util.Size
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -48,13 +51,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -67,11 +73,19 @@ import com.matrice.domain.model.QrPayload
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun ScannerScreen(modifier: Modifier = Modifier, viewModel: ScannerViewModel = koinViewModel()) {
+fun ScannerScreen(
+    soundOnScan: Boolean,
+    modifier: Modifier = Modifier,
+    viewModel: ScannerViewModel = koinViewModel(),
+) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var hasPermission by remember { mutableStateOf(context.hasCameraPermission()) }
@@ -86,6 +100,15 @@ fun ScannerScreen(modifier: Modifier = Modifier, viewModel: ScannerViewModel = k
         if (state.imageFailed) {
             snackbar.showSnackbar(imageFailedText)
             viewModel.onImageFailureShown()
+        }
+    }
+
+    LaunchedEffect(state.feedbackDue) {
+        if (state.feedbackDue) {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            // Not in this effect, which ends as soon as the feedback counts as given
+            if (soundOnScan) scope.launch { playScanSound() }
+            viewModel.onFeedbackGiven()
         }
     }
 
@@ -258,9 +281,29 @@ private fun CameraPreview(torchOn: Boolean, onFlashAvailable: (Boolean) -> Unit,
     }
 }
 
+private suspend fun playScanSound() {
+    val tone = try {
+        ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
+    } catch (_: RuntimeException) {
+        // All audio channels are in use
+        return
+    }
+    try {
+        tone.startTone(ToneGenerator.TONE_PROP_BEEP)
+        delay(200)
+    } finally {
+        tone.release()
+    }
+}
+
+/** What a code contains and what can be done with it. [moreActions] go below the usual ones. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ResultSheet(result: ScanResult, onDismiss: () -> Unit) {
+internal fun ResultSheet(
+    result: ScanResult,
+    onDismiss: () -> Unit,
+    moreActions: @Composable RowScope.() -> Unit = {},
+) {
     val context = LocalContext.current
     val payload = result.payload
     var noApp by remember(result) { mutableStateOf(false) }
@@ -269,6 +312,7 @@ private fun ResultSheet(result: ScanResult, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
         ) {
@@ -303,7 +347,7 @@ private fun ResultSheet(result: ScanResult, onDismiss: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(
                     onClick = {
-                        context.copyText(result.raw, sensitive = payload is QrPayload.Wifi || payload is QrPayload.OtpAuth)
+                        context.copyText(result.raw, sensitive = payload.isSecret)
                     },
                     modifier = Modifier.weight(1f),
                 ) {
@@ -313,6 +357,7 @@ private fun ResultSheet(result: ScanResult, onDismiss: () -> Unit) {
                     Text(stringResource(R.string.action_share))
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), content = moreActions)
         }
     }
 }
