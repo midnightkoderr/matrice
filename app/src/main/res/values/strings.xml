@@ -261,4 +261,15 @@
     <string name="message_backup_restored">Backup imported</string>
     <string name="message_restore_failed">This file is not a readable Matrice backup</string>
     <string name="message_history_cleared">History cleared</string>
+    <string name="settings_icon">App icon</string>
+    <string name="settings_icon_hint">Some launchers take a moment to show the change</string>
+    <string name="icon_classic">Classic</string>
+    <string name="icon_rounded">Rounded</string>
+    <string name="icon_dots">Dots</string>
+    <string name="icon_liquid">Liquid</string>
+    <string name="icon_create">Create</string>
+    <string name="icon_hex">Hex</string>
+    <string name="icon_light">Light</string>
+    <string name="icon_teal">Teal</string>
+    <string name="icon_sunset">Sunset</string>
 </resources>

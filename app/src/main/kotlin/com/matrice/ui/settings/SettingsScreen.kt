@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,13 +41,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.matrice.R
 import com.matrice.domain.model.AppSettings
@@ -59,6 +63,7 @@ import org.koin.androidx.compose.koinViewModel
 private const val SOURCE_URL = "https://github.com/midnightkoderr/matrice"
 private const val BACKUP_TYPE = "application/json"
 private const val BACKUP_NAME = "matrice-backup.json"
+private const val ICONS_PER_ROW = 3
 
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel = koinViewModel()) {
@@ -82,6 +87,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
                 .padding(vertical = 8.dp),
         ) {
             ThemeSection(settings, viewModel::onChange)
+            IconSection()
             BehaviorSection(settings, viewModel::onChange)
             DataSection(enabled = !state.busy, viewModel)
             AboutSection()
@@ -124,6 +130,49 @@ private fun ThemeSection(settings: AppSettings, onChange: ((AppSettings) -> AppS
         checked = settings.pureBlack,
         enabled = isDarkTheme(settings.theme),
     ) { value -> onChange { it.copy(pureBlack = value) } }
+}
+
+@Composable
+private fun IconSection() {
+    val context = LocalContext.current
+    var selected by remember { mutableStateOf(context.launcherIcon()) }
+    val imageSize = with(LocalDensity.current) { 44.dp.roundToPx() }
+    SectionTitle(R.string.settings_icon)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .selectableGroup(),
+    ) {
+        LauncherIcon.entries.chunked(ICONS_PER_ROW).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { icon ->
+                    // painterResource can't load adaptive icons
+                    val image = remember(icon, imageSize) {
+                        context.getDrawable(icon.image)!!.toBitmap(imageSize, imageSize).asImageBitmap()
+                    }
+                    Box(Modifier.weight(1f)) {
+                        Tile(
+                            label = stringResource(icon.label),
+                            selected = icon == selected,
+                            onClick = {
+                                context.setLauncherIcon(icon)
+                                selected = icon
+                            },
+                        ) {
+                            Image(image, contentDescription = null)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Text(
+        text = stringResource(R.string.settings_icon_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
