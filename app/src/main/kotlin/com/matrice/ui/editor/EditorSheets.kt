@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -37,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.matrice.R
 import com.matrice.core.qr.QrMatrixGenerator
 import com.matrice.core.qr.QrRect
+import com.matrice.domain.model.ErrorCorrection
 import com.matrice.domain.model.EyeStyle
 import com.matrice.domain.model.FrameStyle
 import com.matrice.domain.model.Gradient
@@ -76,9 +79,10 @@ enum class EditorSheet(@StringRes val title: Int) {
     PUPIL(R.string.editor_pupil),
     FRAME(R.string.editor_frame),
     LOGO(R.string.editor_logo),
+    CORRECTION(R.string.editor_correction),
 }
 
-/** Linear barcodes hold plain text, and only QR codes have shapes, frames, logos and templates. */
+/** Linear barcodes hold plain text, and only QR codes have the rest. */
 internal fun EditorSheet.isAvailable(symbology: Symbology): Boolean = when (this) {
     EditorSheet.DATA, EditorSheet.FORMAT, EditorSheet.COLOR -> true
     EditorSheet.TYPE -> !symbology.linear
@@ -97,6 +101,7 @@ internal val EditorSheet.icon: ImageVector
         EditorSheet.PUPIL -> MatriceIcons.Pupil
         EditorSheet.FRAME -> MatriceIcons.Frame
         EditorSheet.LOGO -> MatriceIcons.Logo
+        EditorSheet.CORRECTION -> MatriceIcons.Correction
     }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -183,6 +188,7 @@ internal fun EditorSheetHost(
                     }
                 }
                 EditorSheet.LOGO -> LogoSheet(state, viewModel)
+                EditorSheet.CORRECTION -> CorrectionSheet(style, viewModel::onStyleChange)
             }
         }
     }
@@ -221,15 +227,22 @@ internal fun TileGrid(content: LazyGridScope.() -> Unit) {
 }
 
 @Composable
-internal fun Tile(label: String, selected: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun Tile(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     val shape = RoundedCornerShape(18.dp)
     Surface(
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         modifier = Modifier
+            .alpha(if (enabled) 1f else 0.38f)
             .clip(shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -278,6 +291,30 @@ private fun StyleTile(
     Tile(stringResource(label), selected, onClick) {
         Canvas(Modifier.size(44.dp)) {
             if (region == null) picture.draw(this) else picture.draw(this, region = region)
+        }
+    }
+}
+
+@Composable
+private fun CorrectionSheet(style: QrStyleConfig, onStyleChange: ((QrStyleConfig) -> QrStyleConfig) -> Unit) {
+    val current = style.effectiveErrorCorrection
+    val locked = style.logoScale > 0f
+    TileGrid {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                text = stringResource(if (locked) R.string.correction_locked else R.string.correction_hint),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        items(ErrorCorrection.entries) { level ->
+            Tile(
+                label = stringResource(level.label),
+                selected = level == current,
+                enabled = !locked || level == current,
+                onClick = { if (!locked) onStyleChange { it.copy(errorCorrection = level) } },
+            ) {
+                Text(stringResource(level.share), style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

@@ -14,7 +14,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.matrice.core.qr.QrSvgExporter
+import com.matrice.domain.model.Symbology
 import com.matrice.ui.canvas.QrPicture
+import com.matrice.ui.scanner.codeReader
+import com.matrice.ui.scanner.firstCode
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -68,15 +71,26 @@ class QrBitmapExporter(private val context: Context) {
         }
     }
 
+    /** Draws the design and looks for [content] in it with the app's own scanner. */
+    suspend fun canScan(design: QrDesign, content: String): Boolean = withContext(Dispatchers.Default) {
+        val code = codeReader().read(render(design, CHECK_SIDE).asAndroidBitmap()).firstCode()
+        when (design.matrix.symbology) {
+            // The reader may return another form of the same number, and the check digit rules out misreadings
+            Symbology.EAN_13, Symbology.EAN_8, Symbology.UPC_A, Symbology.UPC_E -> code != null
+            // The logo may be a code itself, so finding just any code is not enough
+            else -> code?.text == content
+        }
+    }
+
     private fun encode(format: ExportFormat, design: QrDesign): ByteArray = when (format) {
         ExportFormat.PNG -> png(render(design))
         ExportFormat.SVG -> QrSvgExporter.export(design.matrix, design.style, design.logo?.let(::png)).toByteArray()
     }
 
-    private fun render(design: QrDesign): ImageBitmap {
+    private fun render(design: QrDesign, minSide: Float = MIN_SIDE): ImageBitmap {
         val picture = QrPicture(design.matrix, design.style)
         // A whole number of pixels per module keeps the edges sharp
-        val scale = ceil(MIN_SIDE / picture.width)
+        val scale = ceil(minSide / picture.width)
         val width = (picture.width * scale).toInt()
         val height = (picture.height * scale).toInt()
         val image = ImageBitmap(width, height)
@@ -93,6 +107,7 @@ class QrBitmapExporter(private val context: Context) {
 
     private companion object {
         const val MIN_SIDE = 1536f
+        const val CHECK_SIDE = 640f
         const val LOGO_SIDE = 512
     }
 }

@@ -172,15 +172,17 @@ private fun Preview(state: EditorUiState, modifier: Modifier = Modifier, codeMod
             state.tooLong -> R.string.preview_too_long
             state.contrast == QrContrast.LOW -> R.string.preview_low_contrast
             matrix == null -> R.string.preview_empty
+            state.unreadable -> R.string.preview_unreadable
             state.contrast == QrContrast.INVERTED -> R.string.preview_inverted
             else -> null
         }
+        val problem = state.tooLong || state.contrast == QrContrast.LOW || (matrix != null && state.unreadable)
         if (hint != null) {
             Text(
                 text = stringResource(hint),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                color = if (state.tooLong || state.contrast == QrContrast.LOW) {
+                color = if (problem) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -235,8 +237,8 @@ private fun EditorSheet.value(state: EditorUiState): String = when (this) {
     EditorSheet.DATA -> state.form.summary.replace('\n', ' ').ifEmpty { stringResource(R.string.value_empty) }
     EditorSheet.FORMAT -> stringResource(state.form.symbology.label)
     EditorSheet.TYPE -> stringResource(state.form.type.label)
-    EditorSheet.TEMPLATES -> state.templates.find { it.style == state.plainStyle }?.name
-        ?: builtInTemplates.find { it.style == state.plainStyle }?.let { stringResource(it.label) }
+    EditorSheet.TEMPLATES -> state.templates.find { it.style == state.templateStyle }?.name
+        ?: builtInTemplates.find { it.style == state.templateStyle }?.let { stringResource(it.label) }
         ?: stringResource(R.string.value_custom)
     EditorSheet.COLOR -> colorPresets.find { it.applyTo(state.style) == state.style }
         ?.let { stringResource(it.label) } ?: stringResource(R.string.value_custom)
@@ -244,6 +246,7 @@ private fun EditorSheet.value(state: EditorUiState): String = when (this) {
     EditorSheet.EYE -> stringResource(state.style.eye.label)
     EditorSheet.PUPIL -> stringResource(state.style.pupil.label)
     EditorSheet.FRAME -> stringResource(state.style.frame.label)
+    EditorSheet.CORRECTION -> stringResource(state.style.effectiveErrorCorrection.label)
     EditorSheet.LOGO -> stringResource(if (state.logo == null) R.string.shape_none else R.string.value_custom)
 }
 

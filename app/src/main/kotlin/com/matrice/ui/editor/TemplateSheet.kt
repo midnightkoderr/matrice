@@ -35,7 +35,7 @@ private const val MAX_NAME_LENGTH = 40
 @Composable
 internal fun TemplateSheet(state: EditorUiState, viewModel: EditorViewModel) {
     var naming by rememberSaveable { mutableStateOf(false) }
-    val current = state.plainStyle
+    val current = state.templateStyle
     TileGrid {
         item {
             Tile(stringResource(R.string.template_save), selected = false, onClick = { naming = true }) {

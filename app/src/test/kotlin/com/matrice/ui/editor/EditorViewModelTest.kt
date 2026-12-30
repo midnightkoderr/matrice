@@ -4,12 +4,17 @@ import com.matrice.FakeQrRepository
 import com.matrice.MainDispatcherRule
 import com.matrice.core.qr.QrContrast
 import com.matrice.core.qr.QrContrastValidator
+import com.matrice.domain.model.ErrorCorrection
 import com.matrice.domain.model.HistorySource
 import com.matrice.domain.model.PixelStyle
 import com.matrice.domain.model.QrHistoryItem
 import com.matrice.domain.model.QrStyleConfig
 import com.matrice.domain.model.Symbology
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
@@ -18,11 +23,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class EditorViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
     private var saveWorks = false
+    private var scanWorks = true
+    private val scanned = mutableListOf<String>()
     private val repository = FakeQrRepository()
 
     // Created on first use, after the rule has set the dispatcher
@@ -31,6 +39,10 @@ class EditorViewModelTest {
             loadLogo = { null },
             saveDesign = { _, _, _ -> saveWorks },
             createShareFile = { null },
+            canScan = { _, content ->
+                scanned += content
+                scanWorks
+            },
             repository = repository,
         )
     }
@@ -61,6 +73,44 @@ class EditorViewModelTest {
         assertSame(matrix, state.matrix)
         viewModel.onStyleChange { it.copy(logoScale = 0.2f) }
         assertNotSame(matrix, state.matrix)
+    }
+
+    @Test
+    fun `error correction changes the modules but not the template`() {
+        viewModel.onFormChange { it.withText(FormField.URL, "example.com") }
+        val template = builtInTemplates.first().style
+        viewModel.onTemplatePicked(template)
+        val matrix = state.matrix
+        viewModel.onStyleChange { it.copy(errorCorrection = ErrorCorrection.H) }
+        assertNotSame(matrix, state.matrix)
+        assertEquals(template, state.templateStyle)
+        assertEquals(ErrorCorrection.H, state.plainStyle.errorCorrection)
+        viewModel.onTemplatePicked(builtInTemplates.last().style)
+        assertEquals(ErrorCorrection.H, state.style.errorCorrection)
+    }
+
+    @Test
+    fun `a design that can not be scanned is reported until it is fixed`() = runTest {
+        scanWorks = false
+        viewModel.onFormChange { it.withText(FormField.URL, "example.co") }
+        viewModel.onFormChange { it.withText(FormField.URL, "example.com") }
+        assertFalse(state.unreadable)
+        advanceUntilIdle()
+        assertTrue(state.unreadable)
+        // Only the last of several quick changes is checked
+        assertEquals(listOf("https://example.com"), scanned)
+
+        scanWorks = true
+        viewModel.onStyleChange { it.copy(pixel = PixelStyle.DOTS) }
+        advanceUntilIdle()
+        assertFalse(state.unreadable)
+
+        scanWorks = false
+        viewModel.onStyleChange { it.copy(pixel = PixelStyle.STAR) }
+        advanceUntilIdle()
+        assertTrue(state.unreadable)
+        viewModel.onFormChange { it.withText(FormField.URL, "") }
+        assertFalse(state.unreadable)
     }
 
     @Test

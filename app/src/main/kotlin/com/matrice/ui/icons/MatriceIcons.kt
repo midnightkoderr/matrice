@@ -29,6 +29,7 @@ object MatriceIcons {
     val Pupil by icon("M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0 -8zM12 3v1M12 20v1M3 12h1M20 12h1")
     val Frame by icon("M3 3h18v18h-18zM7 7h10v10h-10z")
     val Logo by icon("M4 5h16v14h-16zM4 16l5 -5l4 4l2 -2l5 4M15 9h0.01")
+    val Correction by icon("M12 3l8 3v6c0 5 -4 8 -8 9c-4 -1 -8 -4 -8 -9v-6zM8 12l3 3l5 -6")
 
     val Link by icon("M10 14l4 -4M11 7l2 -2a4 4 0 0 1 6 6l-2 2M13 17l-2 2a4 4 0 0 1 -6 -6l2 -2")
     val Text by icon("M5 7v-2h14v2M12 5v14M9 19h6")

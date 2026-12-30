@@ -59,6 +59,7 @@
     <string name="editor_pupil">Pupil</string>
     <string name="editor_frame">Frame</string>
     <string name="editor_logo">Logo</string>
+    <string name="editor_correction">Error correction</string>
 
     <string name="value_empty">Empty</string>
     <string name="value_custom">Custom</string>
@@ -68,6 +69,7 @@
     <string name="preview_empty">Fill in the data to create your code</string>
     <string name="preview_too_long">This is too much data for one code of this format</string>
     <string name="preview_low_contrast">These colors are too similar to scan reliably</string>
+    <string name="preview_unreadable">A test scan could not read this code. Try a simpler style, other colors or a smaller logo.</string>
     <string name="preview_inverted">Some scanners can\'t read light codes on a dark background</string>
 
     <string name="message_saved">Saved</string>
@@ -141,6 +143,17 @@
     <string name="logo_replace">Replace</string>
     <string name="logo_remove">Remove</string>
     <string name="logo_size">Size</string>
+
+    <string name="correction_hint">Higher levels still scan when part of the code is dirty or damaged, but make it denser. The numbers show about how much can be lost.</string>
+    <string name="correction_locked">Codes with a logo always use the highest level, because the logo covers part of the code.</string>
+    <string name="correction_low">Low</string>
+    <string name="correction_medium">Medium</string>
+    <string name="correction_quartile">Quartile</string>
+    <string name="correction_high">High</string>
+    <string name="correction_low_share" translatable="false">7%</string>
+    <string name="correction_medium_share" translatable="false">15%</string>
+    <string name="correction_quartile_share" translatable="false">25%</string>
+    <string name="correction_high_share" translatable="false">30%</string>
 
     <string name="shape_sharp">Sharp</string>
     <string name="shape_soft">Soft</string>

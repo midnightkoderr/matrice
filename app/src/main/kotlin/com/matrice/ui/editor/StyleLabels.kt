@@ -3,6 +3,7 @@ package com.matrice.ui.editor
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.matrice.R
+import com.matrice.domain.model.ErrorCorrection
 import com.matrice.domain.model.EyeStyle
 import com.matrice.domain.model.FrameStyle
 import com.matrice.domain.model.PixelStyle
@@ -96,6 +97,25 @@ internal val FrameStyle.label: Int
         FrameStyle.DASH -> R.string.shape_dash
         FrameStyle.DOT -> R.string.shape_dot
         FrameStyle.DOUBLE -> R.string.shape_double
+    }
+
+@get:StringRes
+internal val ErrorCorrection.label: Int
+    get() = when (this) {
+        ErrorCorrection.L -> R.string.correction_low
+        ErrorCorrection.M -> R.string.correction_medium
+        ErrorCorrection.Q -> R.string.correction_quartile
+        ErrorCorrection.H -> R.string.correction_high
+    }
+
+/** About how much of the code can be damaged. */
+@get:StringRes
+internal val ErrorCorrection.share: Int
+    get() = when (this) {
+        ErrorCorrection.L -> R.string.correction_low_share
+        ErrorCorrection.M -> R.string.correction_medium_share
+        ErrorCorrection.Q -> R.string.correction_quartile_share
+        ErrorCorrection.H -> R.string.correction_high_share
     }
 
 @get:StringRes

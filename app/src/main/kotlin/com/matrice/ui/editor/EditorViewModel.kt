@@ -15,9 +15,13 @@ import com.matrice.domain.model.Symbology
 import com.matrice.domain.parser.QrPayloadCodec
 import com.matrice.domain.repository.QrRepository
 import java.time.LocalDateTime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -39,6 +43,8 @@ data class EditorUiState(
     val content: String? = null,
     /** `null` without [content] or if it doesn't fit into a code. */
     val matrix: QrMatrix? = null,
+    /** Whether the finished design was drawn, scanned and not recognized. Follows changes with a short delay. */
+    val unreadable: Boolean = false,
     val exporting: Boolean = false,
     val message: EditorMessage? = null,
     /** An image that is ready to be handed to another app. */
@@ -56,6 +62,8 @@ data class EditorUiState(
         )
     /** The look without the logo, which templates and the history leave out. */
     val plainStyle: QrStyleConfig get() = style.copy(logoScale = 0f)
+    /** The look of a template, which also leaves the error correction alone. */
+    val templateStyle: QrStyleConfig get() = plainStyle.copy(errorCorrection = QrStyleConfig().errorCorrection)
     val design: QrDesign? get() = matrix?.let { QrDesign(it, style, logo) }
 }
 
@@ -64,6 +72,8 @@ class EditorViewModel(
     private val loadLogo: suspend (uri: String) -> ImageBitmap?,
     private val saveDesign: suspend (uri: String, format: ExportFormat, design: QrDesign) -> Boolean,
     private val createShareFile: suspend (design: QrDesign) -> String?,
+    /** Whether a scanner finds exactly this content in the design. */
+    private val canScan: suspend (design: QrDesign, content: String) -> Boolean,
     private val repository: QrRepository,
     now: LocalDateTime = LocalDateTime.now(),
 ) : ViewModel() {
@@ -73,6 +83,18 @@ class EditorViewModel(
     init {
         viewModelScope.launch {
             repository.templates.collect { templates -> _state.update { it.copy(templates = templates) } }
+        }
+        viewModelScope.launch {
+            _state.map { it.design to it.content }.distinctUntilChanged().collectLatest { (design, content) ->
+                val unreadable = if (design == null || content == null) {
+                    false
+                } else {
+                    // Waits for a pause in typing or dragging; a newer design cancels this check
+                    delay(SCAN_CHECK_DELAY)
+                    !canScan(design, content)
+                }
+                _state.update { it.copy(unreadable = unreadable) }
+            }
         }
     }
 
@@ -96,12 +118,12 @@ class EditorViewModel(
 
     fun onLogoRemoved() = updateCode { it.copy(logo = null, style = it.style.copy(logoScale = 0f)) }
 
-    /** Changes everything but the logo. */
+    /** Changes everything but the logo and the error correction. */
     fun onTemplatePicked(template: QrStyleConfig) =
-        onStyleChange { template.copy(logoScale = it.logoScale) }
+        onStyleChange { template.copy(logoScale = it.logoScale, errorCorrection = it.errorCorrection) }
 
     fun onTemplateSaved(name: String) {
-        val template = StyleTemplate(name.trim(), _state.value.plainStyle)
+        val template = StyleTemplate(name.trim(), _state.value.templateStyle)
         viewModelScope.launch { repository.saveTemplate(template) }
     }
 
@@ -172,5 +194,6 @@ class EditorViewModel(
 
     private companion object {
         const val DEFAULT_LOGO_SCALE = 0.2f
+        const val SCAN_CHECK_DELAY = 300L
     }
 }

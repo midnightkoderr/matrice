@@ -16,6 +16,8 @@
 - **Linear and radial gradients** for the code color
 - **Barcodes:** Data Matrix, Aztec, EAN-13, EAN-8, UPC-A, UPC-E and Code 128, with custom colors and gradients
 - **Center logo support** with adjustable scale
+- **Error correction levels:** Low, Medium, Quartile, High (always High with a logo)
+- **Automatic scan check** that warns you when a design can't be read
 - **Live preview** of your design as you customize
 
 ### Scan & Decode
@@ -39,7 +41,7 @@
 
 ## Building
 
-APKs are built by GitHub Actions: `check.yaml` tests each change, and `build.yaml` publishes a signed release when a release branch is merged into `main`.
+APKs are built by GitHub Actions: `check.yaml` tests each pull request, and `build.yaml` publishes a signed release when a release branch is merged into `main`.
 
 ## License
 
@@ -52,7 +54,7 @@ APKs are built by GitHub Actions: `check.yaml` tests each change, and `build.yam
 
 ## Building
 
-APKs are built by GitHub Actions: `check.yaml` tests each change, and `build.yaml` publishes a signed release when a release branch is merged into `main`.
+APKs are built by GitHub Actions: `check.yaml` tests each pull request, and `build.yaml` publishes a signed release when a release branch is merged into `main`.
 
 ## License
 
