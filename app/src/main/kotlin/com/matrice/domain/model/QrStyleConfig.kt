@@ -1,6 +1,9 @@
 package com.matrice.domain.model
 
+import kotlinx.serialization.Serializable
+
 /** How a QR code looks. Colors are opaque ARGB values. */
+@Serializable
 data class QrStyleConfig(
     val foreground: Int = 0xFF000000.toInt(),
     val background: Int = 0xFFFFFFFF.toInt(),
