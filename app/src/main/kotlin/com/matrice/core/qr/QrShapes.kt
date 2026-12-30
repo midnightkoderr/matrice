@@ -71,10 +71,10 @@ private fun PathSink.regular(cx: Float, cy: Float, corners: Int, outer: Float, i
     polygon(*points)
 }
 
-/** A hexagon stretched to fill the square. */
-private fun PathSink.hex(cx: Float, cy: Float, h: Float) = polygon(
-    cx, cy - h, cx + h, cy - h / 2, cx + h, cy + h / 2,
-    cx, cy + h, cx - h, cy + h / 2, cx - h, cy - h / 2,
+/** A hexagon stretched to fill the square, with [side] as the part of the height its upright sides take. */
+private fun PathSink.hex(cx: Float, cy: Float, h: Float, side: Float) = polygon(
+    cx, cy - h, cx + h, cy - h * side, cx + h, cy + h * side,
+    cx, cy + h, cx - h, cy + h * side, cx - h, cy - h * side,
 )
 
 private fun PathSink.oct(cx: Float, cy: Float, h: Float) {
@@ -92,28 +92,37 @@ private fun PathSink.plus(cx: Float, cy: Float, h: Float, arm: Float) = polygon(
 )
 
 private fun PathSink.shield(cx: Float, cy: Float, h: Float) {
-    moveTo(cx - h, cy - h)
-    lineTo(cx + h, cy - h)
-    lineTo(cx + h, cy + h * 0.1f)
-    cubicTo(cx + h, cy + h * 0.65f, cx + h * 0.5f, cy + h * 0.9f, cx, cy + h)
-    cubicTo(cx - h * 0.5f, cy + h * 0.9f, cx - h, cy + h * 0.65f, cx - h, cy + h * 0.1f)
+    val r = h * 0.4f
+    val k = r * (1 - ARC)
+    moveTo(cx - h + r, cy - h)
+    lineTo(cx + h - r, cy - h)
+    cubicTo(cx + h - k, cy - h, cx + h, cy - h + k, cx + h, cy - h + r)
+    lineTo(cx + h, cy + h * 0.45f)
+    cubicTo(cx + h, cy + h * 0.88f, cx + h * 0.55f, cy + h, cx, cy + h)
+    cubicTo(cx - h * 0.55f, cy + h, cx - h, cy + h * 0.88f, cx - h, cy + h * 0.45f)
+    lineTo(cx - h, cy - h + r)
+    cubicTo(cx - h, cy - h + k, cx - h + k, cy - h, cx - h + r, cy - h)
     close()
 }
 
-private fun PathSink.heart(cx: Float, cy: Float, h: Float) {
+/** [notch] is how far above the center the dip between the two arcs ends. */
+private fun PathSink.heart(cx: Float, cy: Float, h: Float, notch: Float) {
+    val dip = -(notch + 0.95f) / 2
     fun curve(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) =
         cubicTo(cx + x1 * h, cy + y1 * h, cx + x2 * h, cy + y2 * h, cx + x * h, cy + y * h)
     moveTo(cx, cy + 0.95f * h)
     curve(-0.55f, 0.55f, -1.05f, 0.15f, -1.05f, -0.35f)
     curve(-1.05f, -0.8f, -0.7f, -0.95f, -0.5f, -0.95f)
-    curve(-0.25f, -0.95f, -0.08f, -0.8f, 0f, -0.55f)
-    curve(0.08f, -0.8f, 0.25f, -0.95f, 0.5f, -0.95f)
+    curve(-0.25f, -0.95f, -0.08f, dip, 0f, -notch)
+    curve(0.08f, dip, 0.25f, -0.95f, 0.5f, -0.95f)
     curve(0.7f, -0.95f, 1.05f, -0.8f, 1.05f, -0.35f)
     curve(1.05f, 0.15f, 0.55f, 0.55f, 0f, 0.95f)
     close()
 }
 
-/** Draws the outer shape of an eye. [half] is 3.5 for the outline and 2.5 for the hole in it. */
+private const val EYE_HEX_SIDE = 0.72f
+
+/** Draws the shape of an eye. [half] is 3.5 for the outline, 2.5 for the hole in it and 1.5 for a matching pupil. */
 internal fun PathSink.eyeOutline(style: EyeStyle, cx: Float, cy: Float, half: Float) {
     when (style) {
         EyeStyle.SHARP -> box(cx, cy, half)
@@ -126,27 +135,27 @@ internal fun PathSink.eyeOutline(style: EyeStyle, cx: Float, cy: Float, half: Fl
         }
         EyeStyle.DOT -> ellipse(cx, cy, half)
         EyeStyle.SHIELD -> shield(cx, cy, half)
-        EyeStyle.HEX -> hex(cx, cy, half)
+        EyeStyle.HEX -> hex(cx, cy, half, EYE_HEX_SIDE)
         EyeStyle.OCT -> oct(cx, cy, half)
     }
 }
 
 /**
- * Draws the 3x3 center of an eye. The rows, columns and diagonals through the center stay solid,
- * because scanners measure them to find the code. [PupilStyle.NONE] draws nothing here.
+ * Draws the 3x3 center of an eye. Scanners find a code by the widths of the rings and the pupil on lines
+ * through the center, so every shape stays solid there and close to 3 modules wide.
  */
-internal fun PathSink.pupil(style: PupilStyle, cx: Float, cy: Float) {
+internal fun PathSink.pupil(style: PupilStyle, eye: EyeStyle, cx: Float, cy: Float) {
     val h = 1.5f
     when (style) {
         PupilStyle.DOT -> ellipse(cx, cy, h)
         PupilStyle.SQUARE -> box(cx, cy, h)
         PupilStyle.DIAMOND -> regular(cx, cy, 4, 1.7f)
         PupilStyle.CROSS -> plus(cx, cy, h, 0.75f)
-        PupilStyle.HEX -> hex(cx, cy, h)
+        PupilStyle.HEX -> hex(cx, cy, h, EYE_HEX_SIDE)
         PupilStyle.OCT -> oct(cx, cy, h)
         PupilStyle.SHIELD -> shield(cx, cy, h)
-        PupilStyle.STAR -> regular(cx, cy, 5, 1.8f, 1f)
-        PupilStyle.HEART -> heart(cx, cy, 1.6f)
+        PupilStyle.STAR -> regular(cx, cy + 0.18f, 5, 1.65f, 1.2f)
+        PupilStyle.HEART -> heart(cx, cy, 1.6f, notch = 0.8f)
         PupilStyle.BLOB -> roundRect(cx - h, cy - h, cx + h, cy + h, 1.5f, 0.8f, 1.4f, 1f)
         PupilStyle.DOME -> roundRect(cx - h, cy - h, cx + h, cy + h, 1.5f, 1.5f, 0.2f, 0.2f)
         PupilStyle.OVAL -> ellipse(cx, cy, 1.6f, 1.2f)
@@ -165,7 +174,7 @@ internal fun PathSink.pupil(style: PupilStyle, cx: Float, cy: Float) {
         }
         PupilStyle.DROP -> roundRect(cx - h, cy - h, cx + h, cy + h, 1.5f, 0f, 1.5f, 1.5f)
         PupilStyle.GRID -> grid(cx, cy, h)
-        PupilStyle.NONE -> Unit
+        PupilStyle.NONE -> eyeOutline(eye, cx, cy, h)
     }
 }
 
@@ -221,9 +230,9 @@ internal fun PathSink.pixel(style: PixelStyle, col: Int, row: Int, origin: Float
         }
         PixelStyle.STAR -> regular(cx, cy, 5, 0.6f, 0.32f)
         PixelStyle.TRIANGLE -> polygon(cx, y, x + 1, y + 1, x, y + 1)
-        PixelStyle.HEX -> hex(cx, cy, 0.5f)
+        PixelStyle.HEX -> hex(cx, cy, 0.5f, 0.5f)
         PixelStyle.PLUS -> plus(cx, cy, 0.5f, 0.2f)
-        PixelStyle.HEART -> heart(cx, cy, 0.52f)
+        PixelStyle.HEART -> heart(cx, cy, 0.52f, notch = 0.55f)
         PixelStyle.SPARK -> regular(cx, cy, 4, 0.6f, 0.27f)
         PixelStyle.CHEVRON -> polygon(x, y, x + 0.6f, y, x + 1, cy, x + 0.6f, y + 1, x, y + 1, x + 0.25f, cy)
         PixelStyle.WAVE -> {

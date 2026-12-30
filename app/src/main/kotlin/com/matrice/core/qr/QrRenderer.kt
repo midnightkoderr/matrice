@@ -1,7 +1,6 @@
 package com.matrice.core.qr
 
 import com.matrice.domain.model.FrameStyle
-import com.matrice.domain.model.PupilStyle
 import com.matrice.domain.model.QrStyleConfig
 import kotlin.math.ceil
 
@@ -55,15 +54,7 @@ object QrRenderer {
             )
             add(
                 QrLayer(style.resolvedPupilColor) {
-                    eyes.forEach { (x, y) ->
-                        if (style.pupil == PupilStyle.NONE) {
-                            val inside = { col: Int, row: Int -> col in 0..2 && row in 0..2 }
-                            val sink = shifted(x - 1.5f, y - 1.5f)
-                            for (row in 0..2) for (col in 0..2) sink.pixel(style.pixel, col, row, 0f, inside)
-                        } else {
-                            pupil(style.pupil, x, y)
-                        }
-                    }
+                    eyes.forEach { (x, y) -> pupil(style.pupil, style.eye, x, y) }
                 },
             )
         }
@@ -76,14 +67,6 @@ object QrRenderer {
         if (scale <= 0f) return 0
         val modules = ceil(size * scale.coerceAtMost(QrStyleConfig.MAX_LOGO_SCALE)).toInt()
         return if (modules % 2 == 0) modules + 1 else modules
-    }
-
-    private fun PathSink.shifted(dx: Float, dy: Float): PathSink = object : PathSink {
-        override fun moveTo(x: Float, y: Float) = this@shifted.moveTo(x + dx, y + dy)
-        override fun lineTo(x: Float, y: Float) = this@shifted.lineTo(x + dx, y + dy)
-        override fun cubicTo(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) =
-            this@shifted.cubicTo(x1 + dx, y1 + dy, x2 + dx, y2 + dy, x + dx, y + dy)
-        override fun close() = this@shifted.close()
     }
 
     private fun frame(style: FrameStyle, total: Float, color: Int) = QrLayer(color, evenOdd = true) {

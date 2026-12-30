@@ -25,9 +25,7 @@ class QrRendererTest {
     @Test
     fun `every style can be scanned`() {
         val styles = PixelStyle.entries.map { QrStyleConfig(pixel = it) } +
-            PixelStyle.entries.map { QrStyleConfig(pixel = it, pupil = PupilStyle.NONE) } +
-            EyeStyle.entries.map { QrStyleConfig(eye = it) } +
-            PupilStyle.entries.map { QrStyleConfig(pupil = it) } +
+            EyeStyle.entries.flatMap { eye -> PupilStyle.entries.map { QrStyleConfig(eye = eye, pupil = it) } } +
             FrameStyle.entries.map { QrStyleConfig(frame = it) } +
             QrStyleConfig(logoScale = QrStyleConfig.MAX_LOGO_SCALE)
         val unreadable = styles.filter { scan(content, it) != content }
