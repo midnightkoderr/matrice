@@ -65,17 +65,15 @@ jobs:
           echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/release.keystore"
           echo "KEYSTORE_PATH=${RUNNER_TEMP}/release.keystore" >> "${GITHUB_ENV}"
 
-      - name: Test and build signed APKs (arm64-v8a, armeabi-v7a)
+      - name: Test and build signed APK (arm64-v8a)
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          ./gradlew testDebugUnitTest assembleRelease -PabiSplits --console=plain
+          ./gradlew testDebugUnitTest assembleRelease --console=plain
           mkdir apks
-          for abi in arm64-v8a armeabi-v7a; do
-            cp "app/build/outputs/apk/release/app-${abi}-release.apk" "apks/matrice-${VERSION}-${abi}.apk"
-          done
+          cp app/build/outputs/apk/release/app-release.apk "apks/matrice-${VERSION}-arm64-v8a.apk"
 
       - name: Verify APK signatures
         run: |

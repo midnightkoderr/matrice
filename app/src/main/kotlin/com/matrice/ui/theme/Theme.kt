@@ -1,6 +1,5 @@
 package com.matrice.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -85,7 +84,7 @@ fun isDarkTheme(mode: ThemeMode): Boolean = when (mode) {
     ThemeMode.SYSTEM, ThemeMode.DYNAMIC -> isSystemInDarkTheme()
 }
 
-/** [ThemeMode.DYNAMIC] uses the wallpaper colors on Android 12+ and the Matrice colors below that. */
+/** [ThemeMode.DYNAMIC] uses the wallpaper colors, the other modes the Matrice colors. */
 @Composable
 fun MatriceTheme(
     mode: ThemeMode = ThemeMode.SYSTEM,
@@ -93,7 +92,7 @@ fun MatriceTheme(
     content: @Composable () -> Unit,
 ) {
     val dark = isDarkTheme(mode)
-    val base = if (mode == ThemeMode.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val base = if (mode == ThemeMode.DYNAMIC) {
         val context = LocalContext.current
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
