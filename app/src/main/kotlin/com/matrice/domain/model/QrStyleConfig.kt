@@ -41,7 +41,7 @@ enum class PupilStyle {
     DOT, SQUARE, DIAMOND, CROSS, HEX, OCT, SHIELD, STAR, HEART, BLOB, DOME, OVAL, PENTA, SCALLOP, CLOUD,
     DROP, GRID,
 
-    /** No shape of its own: drawn with the pixel style, because a code without pupils can't be scanned. */
+    /** No shape of its own: repeats the eye's shape, because a code without pupils can't be scanned. */
     NONE,
 }
 
