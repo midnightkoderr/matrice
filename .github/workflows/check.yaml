@@ -19,8 +19,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  # paths-ignore looks at the whole pull request, so this finds pushes that only change documentation
+  changes:
     if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      check: ${{ steps.decide.outputs.check }}
+    steps:
+      - name: Decide whether the app has to be checked
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          CHECK=true
+          # Only skips if the commit before the push has passed, so that no failure gets hidden
+          if [ "${GITHUB_EVENT_NAME}" = pull_request ] && [ -n "${BEFORE}" ] &&
+            PASSED="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/check.yaml/runs?head_sha=${BEFORE}&status=success" --jq .total_count)" &&
+            [ "${PASSED}" -gt 0 ] &&
+            OTHER="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BEFORE}...${AFTER}" --jq '
+              if .status != "ahead" then "rewritten history"
+              else .files[] | .filename, (.previous_filename // empty) | select(endswith(".md") | not) end')" &&
+            [ -z "${OTHER}" ]; then
+            CHECK=false
+          fi
+          echo "check=${CHECK}" | tee -a "${GITHUB_OUTPUT}"
+
+  check:
+    needs: changes
+    if: needs.changes.outputs.check == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
