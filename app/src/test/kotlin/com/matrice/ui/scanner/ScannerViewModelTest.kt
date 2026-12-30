@@ -1,13 +1,31 @@
 package com.matrice.ui.scanner
 
+import com.matrice.FakeQrRepository
+import com.matrice.MainDispatcherRule
+import com.matrice.domain.model.HistorySource
 import com.matrice.domain.model.QrPayload
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 class ScannerViewModelTest {
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
+
     private var time = 0L
-    private val viewModel = ScannerViewModel(readImage = { null }, now = { time })
+    private val repository = FakeQrRepository()
+    private val viewModel = ScannerViewModel(readImage = { null }, repository = repository, now = { time })
+
+    @Test
+    fun `a scan is stored and reported once`() {
+        viewModel.onCodeSeen("tel:1")
+        viewModel.onCodeSeen("tel:1")
+        assertTrue(viewModel.state.value.feedbackDue)
+        assertEquals("tel:1", repository.history.value.single().content)
+        assertEquals(HistorySource.SCANNED, repository.history.value.single().source)
+    }
 
     @Test
     fun `an open result is not replaced`() {

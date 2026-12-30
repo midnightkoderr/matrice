@@ -18,6 +18,9 @@ import com.matrice.domain.parser.QrPayloadCodec
 import java.time.ZoneId
 import java.time.ZoneOffset
 
+/** Whether the content should stay out of previews. */
+internal val QrPayload.isSecret: Boolean get() = this is QrPayload.Wifi || this is QrPayload.OtpAuth
+
 @StringRes
 internal fun QrPayload.typeLabel(): Int = when (this) {
     is QrPayload.Url -> R.string.type_url

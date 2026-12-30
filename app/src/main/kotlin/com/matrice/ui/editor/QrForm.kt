@@ -75,6 +75,20 @@ enum class QrType(@StringRes val label: Int, vararg val fields: FormField) {
     ),
 }
 
+internal val QrPayload.type: QrType
+    get() = when (this) {
+        is QrPayload.Url -> QrType.URL
+        is QrPayload.Text -> QrType.TEXT
+        is QrPayload.Wifi -> QrType.WIFI
+        is QrPayload.Email -> QrType.EMAIL
+        is QrPayload.Phone -> QrType.PHONE
+        is QrPayload.Sms -> QrType.SMS
+        is QrPayload.Contact -> QrType.CONTACT
+        is QrPayload.Location -> QrType.LOCATION
+        is QrPayload.Event -> QrType.EVENT
+        is QrPayload.OtpAuth -> QrType.OTP
+    }
+
 /** What the user typed, complete or not. Every type keeps its own values when the type changes. */
 data class QrForm(
     val type: QrType = QrType.URL,
@@ -110,6 +124,63 @@ data class QrForm(
     fun text(field: FormField): String = texts[field] ?: field.default
 
     fun withText(field: FormField, value: String): QrForm = copy(texts = texts + (field to value))
+
+    /** Fills in an existing code. The other types keep their values. */
+    fun withPayload(payload: QrPayload): QrForm = when (payload) {
+        is QrPayload.Url -> filled(QrType.URL, FormField.URL to payload.url)
+        is QrPayload.Text -> filled(QrType.TEXT, FormField.TEXT to payload.text)
+        is QrPayload.Wifi -> filled(
+            QrType.WIFI,
+            FormField.WIFI_SSID to payload.ssid,
+            FormField.WIFI_PASSWORD to payload.password,
+        ).copy(wifiSecurity = payload.security, wifiHidden = payload.hidden)
+        is QrPayload.Email -> filled(
+            QrType.EMAIL,
+            FormField.EMAIL_ADDRESS to payload.address,
+            FormField.EMAIL_SUBJECT to payload.subject,
+            FormField.EMAIL_BODY to payload.body,
+        )
+        is QrPayload.Phone -> filled(QrType.PHONE, FormField.PHONE_NUMBER to payload.number)
+        is QrPayload.Sms -> filled(
+            QrType.SMS,
+            FormField.SMS_NUMBER to payload.number,
+            FormField.SMS_MESSAGE to payload.message,
+        )
+        is QrPayload.Contact -> filled(
+            QrType.CONTACT,
+            FormField.CONTACT_FIRST_NAME to payload.firstName,
+            FormField.CONTACT_LAST_NAME to payload.lastName,
+            FormField.CONTACT_ORGANIZATION to payload.organization,
+            FormField.CONTACT_TITLE to payload.title,
+            FormField.CONTACT_PHONE to payload.phone,
+            FormField.CONTACT_EMAIL to payload.email,
+            FormField.CONTACT_ADDRESS to payload.address,
+            FormField.CONTACT_WEBSITE to payload.website,
+            FormField.CONTACT_NOTE to payload.note,
+        )
+        is QrPayload.Location -> filled(
+            QrType.LOCATION,
+            FormField.LATITUDE to payload.latitude.toString(),
+            FormField.LONGITUDE to payload.longitude.toString(),
+            FormField.LOCATION_LABEL to payload.label,
+        )
+        is QrPayload.Event -> filled(
+            QrType.EVENT,
+            FormField.EVENT_TITLE to payload.title,
+            FormField.EVENT_LOCATION to payload.location,
+            FormField.EVENT_DESCRIPTION to payload.description,
+        ).copy(eventStart = payload.start, eventEnd = payload.end ?: payload.start, eventAllDay = payload.allDay)
+        is QrPayload.OtpAuth -> filled(
+            QrType.OTP,
+            FormField.OTP_ACCOUNT to payload.account,
+            FormField.OTP_ISSUER to payload.issuer,
+            FormField.OTP_SECRET to payload.secret,
+            FormField.OTP_PERIOD to payload.period.toString(),
+            FormField.OTP_COUNTER to payload.counter.toString(),
+        ).copy(otpType = payload.type, otpAlgorithm = payload.algorithm, otpDigits = payload.digits)
+    }
+
+    private fun filled(type: QrType, vararg values: Pair<FormField, String>) = copy(type = type, texts = texts + values)
 
     /** Moves the end as well, so that the event keeps its length. */
     fun withEventStart(start: LocalDateTime): QrForm =

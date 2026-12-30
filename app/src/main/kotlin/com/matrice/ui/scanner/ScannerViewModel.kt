@@ -2,8 +2,11 @@ package com.matrice.ui.scanner
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.matrice.domain.model.HistorySource
+import com.matrice.domain.model.QrHistoryItem
 import com.matrice.domain.model.QrPayload
 import com.matrice.domain.parser.QrPayloadCodec
+import com.matrice.domain.repository.QrRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,11 +21,14 @@ data class ScannerUiState(
     val readingImage: Boolean = false,
     /** The last picked image had no readable code. */
     val imageFailed: Boolean = false,
+    /** A code was just found, and the user hasn't felt or heard it yet. */
+    val feedbackDue: Boolean = false,
 )
 
 /** Call all functions on the main thread. */
 class ScannerViewModel(
     private val readImage: suspend (uri: String) -> String?,
+    private val repository: QrRepository,
     private val now: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : ViewModel() {
     private val _state = MutableStateFlow(ScannerUiState())
@@ -61,10 +67,16 @@ class ScannerViewModel(
 
     fun onImageFailureShown() = _state.update { it.copy(imageFailed = false) }
 
+    fun onFeedbackGiven() = _state.update { it.copy(feedbackDue = false) }
+
     fun onTorchToggled() = _state.update { it.copy(torchOn = !it.torchOn) }
 
-    private fun show(raw: String) =
-        _state.update { it.copy(result = ScanResult(raw, QrPayloadCodec.decode(raw))) }
+    private fun show(raw: String) {
+        _state.update { it.copy(result = ScanResult(raw, QrPayloadCodec.decode(raw)), feedbackDue = true) }
+        viewModelScope.launch {
+            repository.addToHistory(QrHistoryItem(raw, HistorySource.SCANNED, System.currentTimeMillis()))
+        }
+    }
 
     private companion object {
         const val REPEAT_PAUSE_MS = 1500L
