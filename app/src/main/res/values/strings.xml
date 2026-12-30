@@ -35,4 +35,172 @@
     <string name="scanner_permission_reason">Matrice needs the camera to scan codes. Pictures never leave your device.</string>
     <string name="scanner_permission_allow">Allow camera</string>
     <string name="scanner_permission_settings">Open app settings</string>
+
+    <string name="nav_create">Create</string>
+    <string name="nav_scan">Scan</string>
+
+    <string name="action_close">Close</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save_png">Save PNG</string>
+    <string name="action_save_svg">Save SVG</string>
+
+    <string name="editor_data">Data</string>
+    <string name="editor_type">QR type</string>
+    <string name="editor_color">Color</string>
+    <string name="editor_pixel">Pixel style</string>
+    <string name="editor_eye">Eye style</string>
+    <string name="editor_pupil">Pupil</string>
+    <string name="editor_frame">Frame</string>
+    <string name="editor_logo">Logo</string>
+
+    <string name="value_empty">Empty</string>
+    <string name="value_custom">Custom</string>
+
+    <string name="preview_code">Preview of your QR code</string>
+    <string name="preview_placeholder">Sample QR code</string>
+    <string name="preview_empty">Fill in the data to create your code</string>
+    <string name="preview_too_long">This is too much data for one QR code</string>
+    <string name="preview_low_contrast">These colors are too similar to scan reliably</string>
+    <string name="preview_inverted">Some scanners can\'t read light codes on a dark background</string>
+
+    <string name="message_saved">Saved</string>
+    <string name="message_save_failed">The file could not be saved</string>
+    <string name="message_share_failed">The image could not be shared</string>
+    <string name="message_logo_failed">This image could not be opened</string>
+
+    <string name="field_url">Web address</string>
+    <string name="field_text">Text</string>
+    <string name="field_ssid">Network name</string>
+    <string name="field_password">Password</string>
+    <string name="field_email">Email address</string>
+    <string name="field_subject">Subject</string>
+    <string name="field_message">Message</string>
+    <string name="field_phone">Phone number</string>
+    <string name="field_first_name">First name</string>
+    <string name="field_last_name">Last name</string>
+    <string name="field_organization">Organization</string>
+    <string name="field_job_title">Job title</string>
+    <string name="field_address">Address</string>
+    <string name="field_website">Website</string>
+    <string name="field_note">Note</string>
+    <string name="field_latitude">Latitude</string>
+    <string name="field_longitude">Longitude</string>
+    <string name="field_place_name">Place name</string>
+    <string name="field_event_title">Title</string>
+    <string name="field_event_location">Location</string>
+    <string name="field_description">Description</string>
+    <string name="field_account">Account name</string>
+    <string name="field_issuer">Service</string>
+    <string name="field_secret">Secret key</string>
+    <string name="field_period">Seconds per code</string>
+    <string name="field_counter">Counter</string>
+
+    <string name="hint_required">Required</string>
+    <string name="hint_contact_name">A name or an organization is required</string>
+
+    <string name="error_url">A web address can\'t contain spaces</string>
+    <string name="error_latitude">Enter a number from -90 to 90</string>
+    <string name="error_longitude">Enter a number from -180 to 180</string>
+    <string name="error_secret">Only the letters A to Z and the digits 2 to 7 are allowed</string>
+    <string name="error_number">Enter a whole number</string>
+    <string name="error_event_end">The event ends before it starts</string>
+
+    <string name="wifi_open">Open</string>
+    <string name="wifi_hidden">Hidden network</string>
+
+    <string name="event_all_day">All day</string>
+    <string name="event_start">Start</string>
+    <string name="event_end">End</string>
+
+    <string name="otp_time_based">Time-based</string>
+    <string name="otp_counter_based">Counter-based</string>
+    <string name="otp_algorithm">Algorithm</string>
+    <string name="otp_digits">Digits</string>
+
+    <string name="color_code">Code</string>
+    <string name="color_background">Background</string>
+    <string name="color_eye">Eyes</string>
+    <string name="color_pupil">Pupils</string>
+    <string name="color_presets">Presets</string>
+    <string name="color_hue">Hue</string>
+    <string name="color_saturation">Saturation</string>
+    <string name="color_brightness">Brightness</string>
+    <string name="color_all">All colors</string>
+    <string name="color_match_code">Match code</string>
+    <string name="color_match_eye">Match eyes</string>
+
+    <string name="logo_hint">The logo covers part of the code, so test it with a scanner before you print it.</string>
+    <string name="logo_choose">Choose image</string>
+    <string name="logo_replace">Replace</string>
+    <string name="logo_remove">Remove</string>
+    <string name="logo_size">Size</string>
+
+    <string name="shape_sharp">Sharp</string>
+    <string name="shape_soft">Soft</string>
+    <string name="shape_round">Round</string>
+    <string name="shape_dots">Dots</string>
+    <string name="shape_dot">Dot</string>
+    <string name="shape_liquid">Liquid</string>
+    <string name="shape_glued">Glued</string>
+    <string name="shape_smooth">Smooth</string>
+    <string name="shape_blob">Blob</string>
+    <string name="shape_diamond">Diamond</string>
+    <string name="shape_cross">Cross</string>
+    <string name="shape_star">Star</string>
+    <string name="shape_triangle">Triangle</string>
+    <string name="shape_hex">Hex</string>
+    <string name="shape_oct">Oct</string>
+    <string name="shape_plus">Plus</string>
+    <string name="shape_heart">Heart</string>
+    <string name="shape_spark">Spark</string>
+    <string name="shape_chevron">Chevron</string>
+    <string name="shape_wave">Wave</string>
+    <string name="shape_pinch">Pinch</string>
+    <string name="shape_v_line">V-Line</string>
+    <string name="shape_h_line">H-Line</string>
+    <string name="shape_pill">Pill</string>
+    <string name="shape_shield">Shield</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_dome">Dome</string>
+    <string name="shape_oval">Oval</string>
+    <string name="shape_penta">Penta</string>
+    <string name="shape_scallop">Scallop</string>
+    <string name="shape_cloud">Cloud</string>
+    <string name="shape_drop">Drop</string>
+    <string name="shape_grid">Grid</string>
+    <string name="shape_none">None</string>
+    <string name="shape_thin">Thin</string>
+    <string name="shape_thick">Thick</string>
+    <string name="shape_dash">Dash</string>
+    <string name="shape_double">Double</string>
+
+    <string name="preset_classic">Classic</string>
+    <string name="preset_graphite">Graphite</string>
+    <string name="preset_paper">Paper</string>
+    <string name="preset_coffee">Coffee</string>
+    <string name="preset_navy">Navy</string>
+    <string name="preset_ocean">Ocean</string>
+    <string name="preset_sky">Sky</string>
+    <string name="preset_teal">Teal</string>
+    <string name="preset_mint">Mint</string>
+    <string name="preset_forest">Forest</string>
+    <string name="preset_olive">Olive</string>
+    <string name="preset_moss">Moss</string>
+    <string name="preset_honey">Honey</string>
+    <string name="preset_amber">Amber</string>
+    <string name="preset_rust">Rust</string>
+    <string name="preset_brick">Brick</string>
+    <string name="preset_cherry">Cherry</string>
+    <string name="preset_wine">Wine</string>
+    <string name="preset_rose">Rose</string>
+    <string name="preset_plum">Plum</string>
+    <string name="preset_violet">Violet</string>
+    <string name="preset_indigo">Indigo</string>
+    <string name="preset_lavender">Lavender</string>
+    <string name="preset_slate">Slate</string>
+    <string name="preset_steel">Steel</string>
+    <string name="preset_sunset">Sunset</string>
+    <string name="preset_berry">Berry</string>
+    <string name="preset_lagoon">Lagoon</string>
 </resources>
